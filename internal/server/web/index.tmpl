@@ -1367,12 +1367,32 @@
     renderReasoning(el);
   }
 
+  // Coalesce streaming reasoning redraws to one per animation frame. Reasoning
+  // arrives as many deltas per frame, and an expanded block re-parses its whole
+  // text through mdReasoning on every redraw, so a redraw per delta would repeat
+  // that parse several times a frame. Nothing is lost by dropping a frame: the
+  // text lives on el._reasoningFull, so the next redraw renders all of it.
+  function scheduleReasoningRedraw(el) {
+    if (el._reasoningFrame) return;
+    el._reasoningFrame = requestAnimationFrame(function() {
+      el._reasoningFrame = 0;
+      renderReasoning(el);
+    });
+  }
+
   // Redraw the visible text from el._reasoningFull according to the current
   // collapsed/expanded state. Collapsed shows only the last non-blank line as a
   // single no-wrap row (CSS handles the ellipsis and truncation), with a "..."
   // marker row above it when more non-blank lines are hidden; expanded renders
   // the whole thing through mdReasoning (markdown, line breaks preserved).
+  // Callers that redraw per streamed delta go through scheduleReasoningRedraw.
   function renderReasoning(el) {
+    // A direct call (init, toggle) supersedes a scheduled frame: drop it, so the
+    // same redraw never runs twice.
+    if (el._reasoningFrame) {
+      cancelAnimationFrame(el._reasoningFrame);
+      el._reasoningFrame = 0;
+    }
     const text = el._reasoningFull || '';
     const textEl = el.querySelector('.reasoning-text');
     const moreEl = el.querySelector('.reasoning-more');
@@ -2538,10 +2558,11 @@
     }
     if (ev.type === 'reasoning_delta') {
       // Accumulate the raw text and redraw: collapsed shows the live last line,
-      // expanded shows the full stream growing in place.
+      // expanded shows the full stream growing in place. Redraws are batched to
+      // one per frame; a delta can arrive many times a frame.
       const r = ensureReasoning();
       r._reasoningFull = (r._reasoningFull || '') + ev.reasoning;
-      renderReasoning(r);
+      scheduleReasoningRedraw(r);
       return true;
     }
     if (ev.type === 'tool_call') {
