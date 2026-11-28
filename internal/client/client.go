@@ -435,6 +435,39 @@ func (c *Client) ExecStatus(ctx context.Context, id string) (api.ExecStatus, err
 	return out, err
 }
 
+// PostExecContextIfStale registers the caller's environment context unless the
+// session already holds the same one. A provider re-posts its context before
+// every (re)connect, and that body carries the sandbox file list, skills and
+// MCP servers, a few hundred KB. A dropped stream retried once a second would
+// re-upload it each time, so ask the server first and skip the post when its
+// stored context matches. A server that reports none (an older build, or a
+// fresh session) still gets the post.
+func (c *Client) PostExecContextIfStale(ctx context.Context, id string, execCtx api.ExecContext) error {
+	status, err := c.ExecStatus(ctx, id)
+	if err == nil && sameExecContext(status.Context, execCtx) {
+		return nil
+	}
+	return c.PostExecContext(ctx, id, execCtx)
+}
+
+// sameExecContext reports whether the server's stored context equals the one
+// about to be sent. Both sides are the same struct encoded the same way, so
+// comparing the JSON is exact.
+func sameExecContext(have *api.ExecContext, want api.ExecContext) bool {
+	if have == nil {
+		return false
+	}
+	a, err := json.Marshal(*have)
+	if err != nil {
+		return false
+	}
+	b, err := json.Marshal(want)
+	if err != nil {
+		return false
+	}
+	return bytes.Equal(a, b)
+}
+
 // Hosts returns every registered execution host (persistent agents that can
 // provision execution contexts), for the web UI's "new chat on" picker.
 func (c *Client) Hosts(ctx context.Context) (api.HostsResponse, error) {

@@ -99,7 +99,7 @@ func Run(ctx context.Context, cfg config.ClientConfig, in io.Reader, out, jsonl 
 	dispatcher := tools.NewDispatcherWithSkills(env.Skills)
 	go func() {
 		for {
-			if err := c.PostExecContext(ctx, id, env); err != nil && ctx.Err() == nil {
+			if err := c.PostExecContextIfStale(ctx, id, env); err != nil && ctx.Err() == nil {
 				fmt.Fprintf(jsonl, "execution provider: context register failed: %v\n", err)
 			}
 			if err := c.ServeExec(ctx, id, dispatcher.Run, client.ExecConn{ID: env.ID, Name: env.Name, Kind: "remote"}); err != nil {

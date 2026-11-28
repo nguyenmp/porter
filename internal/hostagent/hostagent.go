@@ -446,7 +446,7 @@ func (p *provisioner) release(req api.HostRequest) {
 // the system/files/skills message it reports to the model.
 func (p *provisioner) serve(ctx context.Context, sessionID, providerID string, disp *tools.Dispatcher, env api.ExecContext, dir string) {
 	for {
-		if err := p.c.PostExecContext(ctx, sessionID, env); err != nil && ctx.Err() == nil {
+		if err := p.c.PostExecContextIfStale(ctx, sessionID, env); err != nil && ctx.Err() == nil {
 			log.Printf("execution host: sandbox %s: re-post context: %v", providerID, err)
 		}
 		err := p.c.ServeExec(ctx, sessionID, func(ctx context.Context, name string, args []byte) (io.ReadCloser, error) {
@@ -579,7 +579,7 @@ func (p *provisioner) attach(sessionID, providerID string) error {
 	p.mu.Lock()
 	p.serves[providerID] = &serveState{cancel: scancel, dir: dir, worktrees: wts}
 	p.mu.Unlock()
-	if err := p.c.PostExecContext(ctx, sessionID, env); err != nil {
+	if err := p.c.PostExecContextIfStale(ctx, sessionID, env); err != nil {
 		scancel()
 		p.mu.Lock()
 		delete(p.serves, providerID)
