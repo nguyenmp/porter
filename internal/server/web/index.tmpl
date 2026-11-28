@@ -1218,10 +1218,11 @@
     // is not an intent signal the way a wheel/touch gesture is: this listener
     // also sees incidental scrolls, while programmatic re-pins land exactly at
     // the bottom (distance 0) and never trip it. Only a drag that climbs well
-    // up the pane reads as "I want to look back".
+    // up the pane reads as "I want to look back". Passive: it only reads scroll
+    // position, so the browser can skip its scroll-blocking checks.
     chat.addEventListener('scroll', function() {
       if (followMode && !isNearBottom(chat, FOLLOW_SCROLLBAR_THRESHOLD)) disarmFollow();
-    });
+    }, { passive: true });
 
     // After the initial /view load (hx-trigger="load") lands, pin to the
     // bottom when in follow mode. Guarded by followMode so a manual-mode
