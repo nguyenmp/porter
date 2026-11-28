@@ -503,8 +503,38 @@
     sidebarStream.addEventListener('sessions', refreshSidebar);
   }
   setInterval(function() { if (!document.hidden) refreshSidebar(); }, 20000);
+
+  // --- Hidden tab: buffer, don't draw ---
+  // Drawing in a background tab is wasted work: nobody sees it, and the browser
+  // throttles rendering anyway. State keeps accumulating (text buffers, run
+  // state); each drawing path checks pageHidden() and leaves a dirty flag
+  // instead, and drawDeferred() catches everything up when the tab returns.
+  function pageHidden() {
+    return document.hidden === true;
+  }
+
+  function drawDeferred() {
+    toolRuns.forEach(function(run) {
+      if (run.dirtyRender) renderResult(run);
+    });
+    const live = currentAssistant ? currentAssistant.querySelector('.msg-content') : null;
+    if (live) {
+      // A frame queued while hidden may never have run, which leaves _mdDirty
+      // set and makes every later scheduleMarkdownRedraw() a no-op. Clear the
+      // flags and draw now, so the next delta schedules a frame again.
+      if (live._mdRAF) cancelAnimationFrame(live._mdRAF);
+      live._mdRAF = 0;
+      live._mdDirty = false;
+      redrawMarkdown(live);
+    }
+    if (currentReasoning) renderReasoning(currentReasoning);
+  }
+
   document.addEventListener('visibilitychange', function() {
-    if (!document.hidden) refreshSidebar();
+    if (!document.hidden) {
+      drawDeferred();
+      refreshSidebar();
+    }
   });
 
   // --- Connection / turn status (Step 6) ---
@@ -2209,6 +2239,15 @@
   function renderResult(run) {
     const el = run.resultEl;
     if (!el) return;
+    // Hidden tab: keep the run state, skip the DOM write. The body is set from
+    // the whole accumulated output, so a draw per chunk in the background
+    // repeats the same work for nobody. drawDeferred() draws the final text
+    // when the tab returns.
+    if (pageHidden()) {
+      run.dirtyRender = true;
+      return;
+    }
+    run.dirtyRender = false;
     if (isIframeRun(run)) {
       // An iframe result's body is the frame itself; the header mirrors a
       // collapsed result's summary (name, purpose, duration/status) so the
