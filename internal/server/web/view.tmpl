@@ -1,3 +1,8 @@
+{{/* Older history: history renders in turn-sized chunks. This marker names the
+     seq where the next older chunk ends, and the page loads it when the reader
+     scrolls to the top (see loadOlderHistory in index.tmpl). It is the first
+     child so the older chunk prepends above it. */}}
+{{if .MoreBefore}}<div class="history-more" data-before="{{.MoreBefore}}" hidden></div>{{end}}
 {{range .Items}}
 	{{if .Message}}
 		{{$m := .Message}}

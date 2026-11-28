@@ -85,7 +85,7 @@
 		</div>
 		<div class="chat-wrap">
 			<div id="chat"
-			  hx-get="/api/sessions/{{.Session}}/view"
+			  hx-get="/api/sessions/{{.Session}}/view?limit=20"
 			  hx-trigger="load"
 			  hx-swap="innerHTML">
 			</div>
@@ -1264,6 +1264,47 @@
       }
       if (followMode) chat.scrollTop = chat.scrollHeight;
     });
+    // --- Older history on demand ---
+    // /view renders the newest turns and leaves a marker at the top naming where
+    // the next older chunk ends, so a long chat never holds every message in the
+    // DOM. Near the top, fetch that chunk and prepend it, keeping the reader's
+    // place on screen by the height the prepend added.
+    const HISTORY_CHUNK_TURNS = 20;
+    let loadingOlder = false;
+    function loadOlderHistory() {
+      if (loadingOlder) return;
+      const marker = chat.querySelector('.history-more');
+      const before = marker && marker.dataset.before;
+      if (!before || before === '0') return;
+      const sess = app ? app.dataset.session : '';
+      if (!sess) return;
+      loadingOlder = true;
+      const heightBefore = chat.scrollHeight;
+      fetch('/api/sessions/' + encodeURIComponent(sess) + '/view?before=' +
+            encodeURIComponent(before) + '&limit=' + HISTORY_CHUNK_TURNS)
+        .then(function(resp) { return resp.ok ? resp.text() : ''; })
+        .then(function(html) {
+          loadingOlder = false;
+          if (!html) return;
+          const tpl = document.createElement('template');
+          tpl.innerHTML = html;
+          // The fragment carries its own marker at its top, so replacing this
+          // marker with the fragment leaves exactly one behind.
+          marker.replaceWith(tpl.content);
+          chat.scrollTop += chat.scrollHeight - heightBefore;
+          initReasoningBlocks(chat);
+          hydrateTimes(chat);
+          hydrateMermaid(chat);
+        })
+        .catch(function() { loadingOlder = false; });
+    }
+
+    // Passive and cheap: it reads one number, and only acts within 200px of the
+    // top of the history.
+    chat.addEventListener('scroll', function() {
+      if (chat.scrollTop < 200) loadOlderHistory();
+    }, { passive: true });
+
     // Humanize variant tabs: clicking a tab switches the visible pane; the
     // "+" button chains another plain-language pass from the latest version.
     // One delegated listener covers both /view-rendered tabs (reload) and

@@ -354,6 +354,10 @@ type viewData struct {
 	// Variants maps an assistant message's bus seq to its completed humanize
 	// passes, so the view renders the same variant tabs the live stream does.
 	Variants map[uint64][]db.Variant
+	// MoreBefore is the user-message seq where the next older chunk of history
+	// ends, or 0 when this chunk reaches the start of the session. The page
+	// renders it as a marker and loads that chunk when the reader scrolls up.
+	MoreBefore uint64
 }
 
 // iframeView is the display spec of one render_iframe tool result: which
@@ -1268,15 +1272,74 @@ func (s *Server) handleView(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	// History renders in turn-sized chunks. The page loads the newest chunk and
+	// prepends older ones as the reader scrolls up, so a long chat does not put
+	// every message in the DOM at once. before is the user-message seq the chunk
+	// on screen starts at (0 = the newest turns); limit is how many turns to
+	// render (0 = all, which keeps earlier callers and tests whole).
+	before := uint64(0)
+	if v := r.URL.Query().Get("before"); v != "" {
+		n, err := strconv.ParseUint(v, 10, 64)
+		if err != nil {
+			http.Error(w, "bad before", http.StatusBadRequest)
+			return
+		}
+		before = n
+	}
+	limit := 0
+	if v := r.URL.Query().Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			http.Error(w, "bad limit", http.StatusBadRequest)
+			return
+		}
+		limit = n
+	}
+	windowStart, windowEnd, moreBefore := 0, len(ps.Messages), uint64(0)
+	if limit > 0 || before > 0 {
+		starts := make([]int, 0, len(ps.Messages)) // index where each turn begins
+		for i, m := range ps.Messages {
+			if m.Role == "user" {
+				starts = append(starts, i)
+			}
+		}
+		// end is the turn index the window stops before: the turn holding
+		// before when paging back, else the end of history.
+		end := len(starts)
+		if before > 0 {
+			end = 0
+			for i, si := range starts {
+				if ps.Messages[si].Seq >= before {
+					end = i
+					break
+				}
+			}
+		}
+		first := 0
+		if limit > 0 && end > limit {
+			first = end - limit
+		}
+		if first < len(starts) {
+			windowStart = starts[first]
+			if first > 0 {
+				moreBefore = ps.Messages[starts[first]].Seq
+			}
+		}
+		if end < len(starts) {
+			windowEnd = starts[end]
+		}
+	}
+
 	turns := session.DeriveTurns(ps)
 	turnByUser := make(map[uint64]session.Turn, len(turns))
 	for _, t := range turns {
 		turnByUser[t.UserSeq] = t
 	}
 	tools := make(map[string]ToolRunInfo, len(ps.Messages))
-	items := make([]viewItem, 0, len(ps.Messages)+len(turns))
+	items := make([]viewItem, 0, windowEnd-windowStart)
 	var curTurn uint64 // the user-message seq of the turn currently open
-	for i, m := range ps.Messages {
+	for i := windowStart; i < windowEnd; i++ {
+		m := ps.Messages[i]
 		if m.Role == "user" {
 			curTurn = m.Seq
 		}
@@ -1313,7 +1376,8 @@ func (s *Server) handleView(w http.ResponseWriter, r *http.Request) {
 	// looks up by call_id. The agent validated src at call time, so this pass
 	// only needs to skip anything malformed rather than re-validate deeply.
 	iframes := make(map[string]iframeView)
-	for _, m := range ps.Messages {
+	for i := windowStart; i < windowEnd; i++ {
+		m := ps.Messages[i]
 		if m.Role != "tool" {
 			continue
 		}
@@ -1332,10 +1396,11 @@ func (s *Server) handleView(w http.ResponseWriter, r *http.Request) {
 		iframes[m.ToolCallID] = iframeView{Src: a.Src, Height: height}
 	}
 	render(w, "view.tmpl", viewData{
-		Items:    items,
-		Tools:    tools,
-		Iframes:  iframes,
-		Variants: variants,
+		Items:      items,
+		Tools:      tools,
+		Iframes:    iframes,
+		Variants:   variants,
+		MoreBefore: moreBefore,
 	})
 }
 

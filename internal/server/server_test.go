@@ -1275,7 +1275,9 @@ func TestIndexConnectsSSEWhenSessionSet(t *testing.T) {
 	if !strings.Contains(s, wantConnect) {
 		t.Errorf("index does not contain sse-connect for session stream; got: %s", s)
 	}
-	if !strings.Contains(s, `hx-get="/api/sessions/`+info.ID+`/view"`) {
+	// The initial load asks for the newest turns only; older ones load on
+	// scroll (loadOlderHistory in index.tmpl).
+	if !strings.Contains(s, `hx-get="/api/sessions/`+info.ID+`/view?limit=20"`) {
 		t.Errorf("index does not contain hx-get for initial session view")
 	}
 	// The SSE handler must be wired via the htmx 2.0.6 attribute form
@@ -4379,5 +4381,62 @@ func TestStreamsPingWhileQuiet(t *testing.T) {
 		if !found {
 			t.Errorf("%s: stream ended without a ping comment line", path)
 		}
+	}
+}
+
+// TestViewRendersHistoryInChunks covers the ?before/?limit window the page uses
+// to load history as the reader scrolls up: the newest chunk holds the last turn
+// and names where the next older chunk ends, and asking for that seq returns the
+// turn before it.
+func TestViewRendersHistoryInChunks(t *testing.T) {
+	s, ts := startServerDB(t, filepath.Join(t.TempDir(), "porter.db"), plainLLM())
+	c := client.New(ts.URL)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	info, err := c.Create(ctx)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	seq := info.Seq
+	for _, prompt := range []string{"first question", "second question"} {
+		if err := c.Append(ctx, info.ID, prompt); err != nil {
+			t.Fatalf("Append %q: %v", prompt, err)
+		}
+		waitForTurn(t, c, info.ID, seq)
+		ses, ok := s.store.Get(info.ID)
+		if !ok {
+			t.Fatalf("session %s vanished", info.ID)
+		}
+		seq = ses.Snapshot().Seq
+	}
+
+	moreRe := regexp.MustCompile(`class="history-more" data-before="(\d+)"`)
+	newest := getBody(t, ts.URL+"/api/sessions/"+info.ID+"/view?limit=1")
+	if !strings.Contains(newest, "second question") {
+		t.Errorf("newest chunk is missing the last turn:\n%s", newest)
+	}
+	if strings.Contains(newest, "first question") {
+		t.Errorf("newest chunk rendered the earlier turn too:\n%s", newest)
+	}
+	m := moreRe.FindStringSubmatch(newest)
+	if m == nil {
+		t.Fatalf("newest chunk carries no older-history marker:\n%s", newest)
+	}
+
+	older := getBody(t, ts.URL+"/api/sessions/"+info.ID+"/view?before="+m[1]+"&limit=1")
+	if !strings.Contains(older, "first question") {
+		t.Errorf("older chunk is missing the first turn:\n%s", older)
+	}
+	if strings.Contains(older, "second question") {
+		t.Errorf("older chunk rendered the newer turn too:\n%s", older)
+	}
+	if moreRe.MatchString(older) {
+		t.Errorf("oldest chunk still offers a chunk before it:\n%s", older)
+	}
+
+	// No window means the whole history, which keeps the old callers whole.
+	all := getBody(t, ts.URL+"/api/sessions/"+info.ID+"/view")
+	if !strings.Contains(all, "first question") || !strings.Contains(all, "second question") {
+		t.Errorf("unbounded view is missing a turn:\n%s", all)
 	}
 }
