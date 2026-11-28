@@ -1773,16 +1773,34 @@
 
   function redrawMarkdown(el) {
     const segs = el._mdSegments || [];
-    while (el.firstChild) el.removeChild(el.firstChild);
-    for (const seg of segs) {
+    // One node per segment, kept between frames (el._mdNodes[i] belongs to
+    // segs[i]). Finished segments never change again, so re-rendering them
+    // would repeat the parse of the whole reply on every frame.
+    const nodes = el._mdNodes || (el._mdNodes = []);
+    for (let i = 0; i < segs.length; i++) {
+      const seg = segs[i];
+      let node;
       if (seg.type === 'text') {
-        const d = document.createElement('div');
-        d.className = 'md-seg';
-        d.innerHTML = mdText.render(seg.text);
-        el.appendChild(d);
+        node = nodes[i];
+        if (!node) {
+          node = document.createElement('div');
+          node.className = 'md-seg';
+          nodes[i] = node;
+        }
+        // Only the last text run grows, so only it can have new text. Skip the
+        // markdown parse when the text is unchanged.
+        if (node._mdText !== seg.text) {
+          node.innerHTML = mdText.render(seg.text);
+          node._mdText = seg.text;
+        }
       } else {
-        renderCall(seg.run, el);
+        node = renderCall(seg.run);
+        nodes[i] = node;
       }
+      // Keep document order. A call block that already sits before a newer text
+      // run must not be moved to the end, and a node already in place is left
+      // alone: same node, same index, no move.
+      if (el.childNodes[i] !== node) el.insertBefore(node, el.childNodes[i] || null);
     }
   }
 
@@ -1863,14 +1881,15 @@
     return run;
   }
 
-  // renderCall redraws the streaming call block from its run state. textContent
-  // (not innerHTML) keeps the streaming JSON safe without escaping, same as the
-  // reasoning preview. Arguments go through prettyJSON, which formats partial
-  // JSON as it streams in and produces the same layout the committed render
-  // will, so the block never changes shape when the call completes. The block
-  // lives inside the live assistant msg-content and is recreated from the
-  // committed message on finalize.
-  function renderCall(run, contentEl) {
+  // renderCall builds or updates the streaming call block from its run state and
+  // returns it for redrawMarkdown to place. textContent (not innerHTML) keeps
+  // the streaming JSON safe without escaping, same as the reasoning preview.
+  // Arguments go through prettyJSON, which formats partial JSON as it streams
+  // in and produces the same layout the committed render will, so the block
+  // never changes shape when the call completes. The block lives inside the
+  // live assistant msg-content and is recreated from the committed message on
+  // finalize.
+  function renderCall(run) {
     if (!run.callEl) {
       run.callEl = document.createElement('details');
       run.callEl.className = 'tool-call';
@@ -1886,10 +1905,7 @@
                              : (run.args ? ' ' + argsSnippet(run.args) : ''));
     run.callEl.querySelector('.tool-call-name').textContent = summary;
     run.callEl.querySelector('.tool-call-args').textContent = prettyJSON(run.args);
-    // Always re-append: redrawMarkdown detaches call blocks when it clears the
-    // msg-content, and appendChild on an already-attached node is a cheap
-    // no-op move, so this is safe on every path.
-    contentEl.appendChild(run.callEl);
+    return run.callEl;
   }
 
   // argsSnippet flattens a tool call's JSON arguments into a short single-line
@@ -2502,6 +2518,9 @@
       if (content._mdRAF) cancelAnimationFrame(content._mdRAF);
       content._mdDirty = false;
       content._mdSegments = null;
+      // The node cache dies with the segments it belongs to: the innerHTML swap
+      // below detaches every one of those nodes.
+      content._mdNodes = null;
       content.innerHTML = contentHTML;
       // Remove any stale tool-call details so we can re-render from the commit.
       div.querySelectorAll('.tool-call').forEach(el => el.remove());
