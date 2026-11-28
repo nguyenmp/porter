@@ -125,6 +125,9 @@ func Run(ctx context.Context, cfg config.ClientConfig) error {
 	// when a call needs it, so a host that sits idle overnight would lose one
 	// that a restart could not recover.
 	go hub.RunTokenRefresh(ctx, mcp.TokenRefreshInterval, mcp.TokenRefreshMargin)
+	// Retry servers that were down when the host loaded, so a gateway that
+	// boots after the host still joins without a restart.
+	go hub.RunRefresh(ctx, mcp.RefreshInterval)
 	if n := len(hub.Names()); n > 0 {
 		log.Printf("execution host: serving %d MCP server(s): %s", n, strings.Join(hub.Names(), ", "))
 	}

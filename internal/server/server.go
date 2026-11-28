@@ -7,6 +7,7 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"embed"
 	"encoding/json"
 	"errors"
@@ -367,6 +368,8 @@ type Server struct {
 	addr   string
 	client *llm.Client
 	store  *session.Store
+	// stopRefresh ends the background MCP retry loop on Close.
+	stopRefresh context.CancelFunc
 }
 
 // New validates cfg and builds a Server with its own LLM client and session
@@ -426,7 +429,11 @@ func newServer(cfg config.Config, dbPath, mcpPath string) (*Server, error) {
 		_ = d.Close()
 		return nil, fmt.Errorf("load persisted sessions: %w", err)
 	}
-	return &Server{addr: cfg.Addr, client: client, store: store}, nil
+	// A server that was down at load (a gateway still starting, say) is
+	// retried in the background, so it joins without a restart.
+	rctx, stopRefresh := context.WithCancel(context.Background())
+	go hub.RunRefresh(rctx, mcp.RefreshInterval)
+	return &Server{addr: cfg.Addr, client: client, store: store, stopRefresh: stopRefresh}, nil
 }
 
 // localSandboxRoot returns the server's per-chat sandbox root for a database
@@ -461,7 +468,12 @@ func localAssetRoot(dbPath string) string {
 
 // Close stops the session schedulers and closes the session database. It is
 // used on shutdown and by tests that simulate a restart.
-func (s *Server) Close() { s.store.Close() }
+func (s *Server) Close() {
+	if s.stopRefresh != nil {
+		s.stopRefresh()
+	}
+	s.store.Close()
+}
 
 // ListenAndServe serves the API until the process stops.
 func (s *Server) ListenAndServe() error {

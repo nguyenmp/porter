@@ -11,7 +11,9 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"porter/internal/api"
 	"porter/internal/llm"
@@ -1036,5 +1038,68 @@ func TestFindListingFormat(t *testing.T) {
 	none := find(`{"query":"zzz-nope"}`)
 	if !strings.Contains(none, `No tools matched "zzz-nope" in 2 servers.`) {
 		t.Errorf("empty query output = %q", none)
+	}
+}
+
+// TestRunRefreshRecoversFailedServer covers the boot race behind Bifrost: the
+// hub loads while the gateway is still starting, and a retry on a timer joins
+// it later without a restart or a FindMCP call.
+func TestRunRefreshRecoversFailedServer(t *testing.T) {
+	var up atomic.Bool
+	m := &mockMCP{tools: []map[string]any{{"name": "echo", "description": "Echo a value"}}}
+	inner := m.handler()
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !up.Load() {
+			http.Error(w, "still booting", http.StatusServiceUnavailable)
+			return
+		}
+		inner.ServeHTTP(w, r)
+	}))
+	defer ts.Close()
+
+	h, err := Load(writeConfig(t, serverEntry("gateway", ts.URL, "")), nil)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	s := h.Server("gateway")
+	if status, _ := s.Status(); status != "error" {
+		t.Fatalf("status at load = %q, want error", status)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go h.RunRefresh(ctx, 20*time.Millisecond)
+
+	up.Store(true)
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if status, errMsg := s.Status(); status == "ok" {
+			if n := len(s.Tools()); n != 1 {
+				t.Fatalf("%d tools after retry, want 1", n)
+			}
+			return
+		} else {
+			_ = errMsg
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	status, errMsg := s.Status()
+	t.Fatalf("server still %q (%s) after retries, want ok", status, errMsg)
+}
+
+// TestRunRefreshStopsOnCancel checks the timer loop ends when its context does.
+func TestRunRefreshStopsOnCancel(t *testing.T) {
+	h := New(nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		h.RunRefresh(ctx, 5*time.Millisecond)
+		close(done)
+	}()
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("RunRefresh did not return after cancel")
 	}
 }

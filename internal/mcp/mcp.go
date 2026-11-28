@@ -287,6 +287,31 @@ func (h *Hub) Summary() []api.MCPServer {
 	return out
 }
 
+// RefreshInterval is how often RunRefresh retries the servers that failed to
+// load. A hub fetches each server once at load, so a server that was down then
+// — a gateway still booting after a reboot, say — stays in error until
+// something retries it.
+const RefreshInterval = 30 * time.Second
+
+// RunRefresh calls refreshErrored every interval until ctx is cancelled, so a
+// failed server joins on its own, with no restart and no FindMCP call. Only
+// failed servers are retried, so a healthy hub sends no requests.
+func (h *Hub) RunRefresh(ctx context.Context, interval time.Duration) {
+	if interval <= 0 {
+		interval = RefreshInterval
+	}
+	t := time.NewTicker(interval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			h.refreshErrored(ctx)
+		}
+	}
+}
+
 // Refresh re-fetches every server's tools. Servers are fetched concurrently
 // and independently, and failures are recorded per-server, so one dead server
 // never blocks the rest (or startup). It must not run concurrently with
@@ -352,6 +377,11 @@ func (h *Hub) refreshErrored(ctx context.Context) {
 		go func(s *Server) {
 			defer wg.Done()
 			s.fetch(ctx, h.client)
+			// Log the recovery only. A server that stays down would otherwise
+			// repeat the same failure every interval.
+			if status, _ := s.Status(); status == "ok" {
+				log.Printf("mcp: retry connected to %s (%d tools)", s.Name, len(s.Tools()))
+			}
 		}(s)
 	}
 	wg.Wait()
