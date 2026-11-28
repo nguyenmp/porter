@@ -2390,28 +2390,37 @@
       });
   }
 
+  // The elapsed label shows tenths below 10 seconds and whole seconds at and
+  // above it (fmtDur), so the timer ticks only as fast as a label can change:
+  // every 100ms while a run is under 10 seconds, once a second after that. A
+  // long tool then costs a tenth of the wakes.
+  const TOOL_TICK_FAST = 100;
+  const TOOL_TICK_SLOW = 1000;
+  const TOOL_TENTHS_MS = 10000;
+
   // toolTimerTick updates the elapsed shown on every running block, touching the
-  // DOM only when the formatted value changes, and stops the timer when nothing
-  // is running anymore.
+  // DOM only when the formatted value changes, then re-arms itself at the rate
+  // the fastest running label can change. It stops when nothing is running.
   function toolTimerTick() {
+    toolTimer = null;
     let anyRunning = false;
+    let delay = TOOL_TICK_SLOW;
     for (const run of toolRuns.values()) {
       if (run.status !== 'running' || !run.receivedAt) continue;
-      const formatted = fmtDur(Math.max(0, Date.now() - run.receivedAt));
+      anyRunning = true;
+      const elapsed = Math.max(0, Date.now() - run.receivedAt);
+      const formatted = fmtDur(elapsed);
       if (formatted !== run.lastShown) {
         run.lastShown = formatted;
         renderResult(run);
       }
-      anyRunning = true;
+      if (elapsed < TOOL_TENTHS_MS) delay = TOOL_TICK_FAST;
     }
-    if (!anyRunning && toolTimer) {
-      clearInterval(toolTimer);
-      toolTimer = null;
-    }
+    if (anyRunning) toolTimer = setTimeout(toolTimerTick, delay);
   }
 
   function startToolTimer() {
-    if (!toolTimer) toolTimer = setInterval(toolTimerTick, 100);
+    if (!toolTimer) toolTimer = setTimeout(toolTimerTick, TOOL_TICK_FAST);
   }
 
   // onSSEOpen fires on every SSE connection (initial connect and every
