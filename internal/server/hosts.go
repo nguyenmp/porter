@@ -13,9 +13,13 @@ import (
 // can provision execution contexts, e.g. the laptop agent), for the web UI's
 // "new chat on" picker.
 //
-// Each host's repo list is the bulk of this response — hundreds of paths, for a
-// picker that needs them only once a host is chosen — so ?repos=0 leaves it
-// out, and ?id=<host> returns that one host with its repos.
+// The picker reads a host's id, name, connection state, working directory and,
+// once a host is chosen, its repo paths. The rest of the host context belongs to
+// the model's environment message, not this page, and it is nearly all of the
+// response's weight: on the deployment this was written for, three MCP servers
+// with their tool definitions were 289KB of a 299KB response, while the repo
+// paths were 1.3KB. So Context is cut down to the picker's fields here, and
+// ?repos=0 leaves the paths out too for callers that show only names.
 func (s *Server) handleHosts(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	hosts := s.store.Hosts()
@@ -28,17 +32,22 @@ func (s *Server) handleHosts(w http.ResponseWriter, r *http.Request) {
 		}
 		hosts = kept
 	}
-	if r.URL.Query().Get("repos") == "0" {
-		// Context is shared with the store, so copy it before clearing the
-		// field: trimming the response must not trim the server's state.
-		for i := range hosts {
-			if hosts[i].Context == nil {
-				continue
-			}
-			ctx := *hosts[i].Context
-			ctx.Repos = nil
-			hosts[i].Context = &ctx
+	withRepos := r.URL.Query().Get("repos") != "0"
+	for i := range hosts {
+		// Context is shared with the store, so build a fresh one: trimming the
+		// response must never trim the server's state.
+		if hosts[i].Context == nil {
+			continue
 		}
+		ctx := api.ExecContext{
+			ID:   hosts[i].Context.ID,
+			Name: hosts[i].Context.Name,
+			CWD:  hosts[i].Context.CWD,
+		}
+		if withRepos {
+			ctx.Repos = hosts[i].Context.Repos
+		}
+		hosts[i].Context = &ctx
 	}
 	_ = json.NewEncoder(w).Encode(api.HostsResponse{Hosts: hosts})
 }
