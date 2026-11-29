@@ -314,10 +314,16 @@
 		   passes shows "Original" + "Humanized N" tabs above its content. The
 		   first pass is automatic; the "+" button chains another pass from the
 		   latest version. The active tab's pane is the visible one. */
-		/* The variant tab bar is a control, not content: it stays quiet until the
-		   reader points at the reply it belongs to. */
-		.variant-tabs { margin: 0.15rem 0 0.4rem; opacity: 0.55; transition: opacity 0.12s; }
-		.msg:hover .variant-tabs, .msg:focus-within .variant-tabs { opacity: 1; }
+		/* The tab bar is a control, not content, so it stays quiet until the
+		   reader points at the reply it belongs to. Only the buttons dim: the
+		   text panes live inside this bar, and dimming the whole bar washed out
+		   the reply itself, which never recovers on a touch screen that has no
+		   hover to trigger. */
+		.variant-tabs { margin: 0.15rem 0 0.4rem; }
+		.variant-tabs > .variant-tab:not(.variant-active),
+		.variant-tabs > .variant-add { opacity: 0.6; transition: opacity 0.12s; }
+		.msg:hover .variant-tabs > .variant-tab, .msg:focus-within .variant-tabs > .variant-tab,
+		.msg:hover .variant-tabs > .variant-add, .msg:focus-within .variant-tabs > .variant-add { opacity: 1; }
 		.variant-tab, .variant-add {
 			font-size: 0.8em; padding: 0.15rem 0.6rem; margin-right: 0.25rem;
 			border: 1px solid #ccc; border-radius: 10px; background: #fff;
