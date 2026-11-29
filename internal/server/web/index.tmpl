@@ -1329,6 +1329,9 @@
       // Time chips are client-built from the server's raw epoch-ms, so every
       // /view swap (which replaced the whole chat DOM) re-hydrates them.
       hydrateTimes(chat);
+      // Fold each reply's tool run into one line, the same way a committed
+      // live turn folds (see groupSteps).
+      groupSteps(chat);
       // Restore humanize variant tabs that a /view swap may have wiped: every
       // envelope applied this page load is re-applied against the fresh DOM.
       // Idempotent — tabs already rendered by /view are updated in place.
@@ -1390,6 +1393,7 @@
           initReasoningBlocks(chat);
           hydrateTimes(chat);
           hydrateMermaid(chat);
+          groupSteps(chat);
         })
         .catch(function() { loadingOlder = false; });
     }
@@ -1895,6 +1899,8 @@
     const el = run && run.resultEl;
     if (!el) return;
     stampCommitted(el, run.startedAt, run.finishedAt, run.status === 'cancelled', 0, run.status === 'timed out');
+    const fold = el.closest('.steps');
+    if (fold) updateStepsSummary(fold);
   }
   function appendMessage(role, html, images) {
     const div = document.createElement('div');
@@ -2257,6 +2263,66 @@
     return s < 10 ? s.toFixed(1) + 's' : Math.round(s) + 's';
   }
 
+  // --- Folding a reply's tool run ---
+  // A reply's tool run can be six rows of plumbing between the reader and the
+  // next reply, so a committed reply folds its run into one <details> that
+  // reads "4 steps · 1.2s" until the reader opens it. The calls sit inside the
+  // message and the results come after it, so the fold moves both into one
+  // wrapper placed where the results were. Results that land later append into
+  // it (see insertToolResult), so the run grows inside the fold.
+  const STEPS_CHROME = ['tool-result', 'tool-images', 'msg-meta'];
+  function groupSteps(root) {
+    const scope = root || chat;
+    const msgs = scope.querySelectorAll('.msg-assistant');
+    for (const msg of msgs) {
+      const foldAfter = msg.nextElementSibling;
+      if (foldAfter && foldAfter.classList.contains('steps')) continue; // already folded
+      // Only a committed run folds: a streaming call block lives inside
+      // .msg-content, where redrawMarkdown owns its position.
+      const calls = Array.prototype.slice.call(msg.querySelectorAll(':scope > .tool-call'));
+      if (!calls.length) continue;
+      const fold = document.createElement('details');
+      fold.className = 'steps';
+      fold.innerHTML = '<summary></summary>';
+      msg.after(fold);
+      calls.forEach(function(c) { fold.appendChild(c); });
+      let sib = fold.nextElementSibling;
+      while (sib && STEPS_CHROME.some(function(k) { return sib.classList.contains(k); })) {
+        const move = sib;
+        sib = sib.nextElementSibling;
+        fold.appendChild(move);
+      }
+      updateStepsSummary(fold);
+    }
+  }
+
+  // updateStepsSummary writes the folded line: how many steps, the time they
+  // took together, and how many failed. Durations come from each result's
+  // server clocks, so the line reads the same before and after a reload.
+  function updateStepsSummary(fold) {
+    const summary = fold.querySelector(':scope > summary');
+    if (!summary) return;
+    const calls = fold.querySelectorAll('.tool-call').length;
+    const results = fold.querySelectorAll('.tool-result');
+    let ms = 0;
+    let failed = 0;
+    results.forEach(function(r) {
+      const started = Number(r.dataset.started) || 0;
+      const finished = Number(r.dataset.finished) || 0;
+      if (started && finished && finished > started) ms += finished - started;
+      const name = r.querySelector('.tool-result-name');
+      const text = name ? name.textContent : '';
+      // A shell result ends with its exit status, so a non-zero one is a
+      // failure. A cancelled or timed-out run says so on its own.
+      if (r.dataset.cancelled || r.dataset.timedOut || /exit_code: (?!0\b)/.test(text)) failed++;
+    });
+    const n = Math.max(calls, results.length);
+    let line = n + (n === 1 ? ' step' : ' steps');
+    if (ms > 0) line += ' · ' + fmtDur(ms);
+    if (failed) line += ' · ' + failed + ' failed';
+    summary.textContent = line;
+  }
+
   // findToolOwner returns the assistant message that owns the most recent batch
   // of tool calls — the last assistant message that carries a .tool-call block.
   // A result belongs next to the call that requested it, and because the agent
@@ -2267,7 +2333,12 @@
   function findToolOwner() {
     const assistants = chat.querySelectorAll('.msg-assistant');
     for (let i = assistants.length - 1; i >= 0; i--) {
-      if (assistants[i].querySelector('.tool-call')) return assistants[i];
+      const a = assistants[i];
+      if (a.querySelector('.tool-call')) return a;
+      // A committed reply folded its run into the <details> that follows it,
+      // so the calls are no longer inside the message.
+      const steps = a.nextElementSibling;
+      if (steps && steps.classList.contains('steps')) return a;
     }
     return null;
   }
@@ -2280,6 +2351,14 @@
   function insertToolResult(el) {
     const owner = findToolOwner();
     if (!owner) { chat.appendChild(el); return; }
+    // A folded run takes new results into its <details>, and the folded line
+    // counts them as they land.
+    const fold = owner.nextElementSibling;
+    if (fold && fold.classList.contains('steps')) {
+      fold.appendChild(el);
+      updateStepsSummary(fold);
+      return;
+    }
     let point = owner;
     let nxt = owner.nextElementSibling;
     // A tool result may be followed by its own picture strip (.tool-images)
@@ -2790,6 +2869,7 @@
     // The committed copy is final, so any mermaid fences in it are safe to
     // render now (the live streaming copy stays plain code until this swap).
     hydrateMermaid(div);
+    groupSteps(chat);
     currentAssistant = null;
     currentReasoning = null;
   }

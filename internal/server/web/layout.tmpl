@@ -216,6 +216,16 @@
 		.msg-content + .tool-call, .msg-content + .tool-result { margin-top: 0.5rem; }
 		.tool-call summary, .tool-result summary { cursor: pointer; font-size: 0.78rem; color: #6b7280; padding: 0.18rem 0; line-height: 1.4; }
 		.tool-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #4a5260; }
+		/* A committed reply folds its tool run into one line, so a turn with six
+		   steps is six rows only when the reader asks for them. */
+		details.steps { margin: 0 0 0.25rem; padding-left: 0.7rem; border-left: 2px solid #e4e7ec; }
+		details.steps > summary { cursor: pointer; font-size: 0.78rem; color: #6b7280; padding: 0.18rem 0; line-height: 1.4; }
+		details.steps > summary:hover { color: #4a5260; }
+		details.steps[open] > summary { margin-bottom: 0.15rem; }
+		details.steps .tool-call, details.steps .tool-result { padding-left: 0; border-left: none; }
+		/* The fold belongs to its reply, so close the gap the message leaves
+		   under itself only when a fold follows. */
+		.msg:has(+ details.steps) { margin-bottom: 0.35rem; }
 		.tool-step { color: #767676; }
 		.tool-result .tool-status, .tool-result summary .tool-status { color: #2f7d4f; }
 		.tool-result[data-cancelled] .tool-status, .tool-result[data-timed-out] .tool-status { color: #9a4a12; }
