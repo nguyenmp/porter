@@ -530,6 +530,12 @@ type SessionSummary struct {
 // sidebar) renders these instead of keeping its own registry.
 type SessionsResponse struct {
 	Sessions []SessionSummary `json:"sessions"`
+	// Archived is the number of archived sessions, sent along with the active
+	// list so the sidebar can label a folder it has not loaded. Archived rows
+	// themselves come from a second request, one page at a time.
+	Archived int `json:"archived_count,omitempty"`
+	// More reports that another page of archived sessions follows this one.
+	More bool `json:"more,omitempty"`
 }
 
 // BuiltinPrefix marks a skill whose body is compiled into the binary rather

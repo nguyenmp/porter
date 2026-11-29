@@ -200,7 +200,9 @@
   (function() {
     const sel = document.getElementById('new-chat-host');
     if (!sel) return;
-    fetch('/api/hosts').then(function(r) { return r.json(); }).then(function(resp) {
+    // repos=0: the repo list of each host is the bulk of the response, and the
+    // picker needs it only once a host is chosen (fetched below on select).
+    fetch('/api/hosts?repos=0').then(function(r) { return r.json(); }).then(function(resp) {
       const hosts = (resp && resp.hosts) || [];
       const byID = {};
       for (const h of hosts) {
@@ -262,15 +264,25 @@
           const h = byID[sel.value];
           repoList.innerHTML = '';
           if (!h) { sandbox.hidden = true; return; }
-          const repos = (h.context && h.context.repos) || [];
-          for (const r of repos) {
-            const o = document.createElement('option');
-            o.value = r;
-            repoList.appendChild(o);
-          }
           repoRows.innerHTML = '';
           addRepoRow();
           sandbox.hidden = false;
+          // The host's repos arrive with the selection, not with the page: they
+          // are the bulk of /api/hosts. The id check drops a reply that lands
+          // after the reader switched hosts again.
+          fetch('/api/hosts?repos=1&id=' + encodeURIComponent(h.id))
+            .then(function(r) { return r.ok ? r.json() : null; })
+            .then(function(resp) {
+              if (sel.value !== h.id) return;
+              const full = ((resp && resp.hosts) || [])[0];
+              const repos = (full && full.context && full.context.repos) || [];
+              for (const r of repos) {
+                const o = document.createElement('option');
+                o.value = r;
+                repoList.appendChild(o);
+              }
+            })
+            .catch(function() {});
         });
       }
     }).catch(function() {});
@@ -332,33 +344,31 @@
   function renderSidebar(activeId) {
     const listEl = document.getElementById('session-list');
     const secEl = document.getElementById('archived-section');
-    const archList = document.getElementById('archived-list');
     const countEl = document.getElementById('archived-count');
-    if (!listEl || !secEl || !archList) return;
+    if (!listEl || !secEl) return;
     fetch('/api/sessions')
       .then(resp => resp.ok ? resp.json() : null)
       .then(data => {
         if (!data || !Array.isArray(data.sessions)) return;
-        // The server returns one flat list; the client folds it: active
-        // sessions on top, archived ones under the Archived folder. A session
-        // is archived when the server reports a nonzero archived_at.
-        const active = [], archived = [];
-        for (const s of data.sessions) {
-          if (!s || !s.id) continue;
-          (s.archived_at ? archived : active).push(s);
-        }
-        const sig = active.map(s => sidebarSig(s, activeId)).join('|') +
-                    '\u0001' + archived.map(s => sidebarSig(s, activeId)).join('|');
+        // The response carries the active sessions and a count of archived
+        // ones. Archived rows are not in it: they load only when the folder
+        // opens, a page at a time (a long history is mostly archive).
+        const active = data.sessions.filter(s => s && s.id);
+        const sig = active.map(s => sidebarSig(s, activeId)).join('|');
         if (sig !== renderedSidebarSig) {
           renderedSidebarSig = sig;
           syncSidebarList(listEl, active, activeId);
-          syncSidebarList(archList, archived, activeId);
-          pruneSidebarRows(new Set(active.concat(archived).map(s => s.id)));
+          pruneSidebarRows(new Set(active.map(s => s.id)));
           listEl.hidden = active.length === 0;
-          secEl.hidden = archived.length === 0;
-          if (countEl) countEl.textContent = String(archived.length);
-          setArchivedOpen(archivedOpen); // preserve the user's expand/collapse choice
         }
+        const count = data.archived_count || 0;
+        // A count that moved means rows of ours are stale (an archive,
+        // unarchive, or delete); drop them so the folder reloads clean.
+        if (archivedLoaded && count !== archivedCount) resetArchived();
+        archivedCount = count;
+        secEl.hidden = count === 0;
+        if (countEl) countEl.textContent = String(count);
+        setArchivedOpen(archivedOpen); // preserve the user's expand/collapse choice
         // Keep the header title's clear-fallback fresh: after a rename is
         // cleared, the title falls back to the preview, which only the server
         // knows (it changes as the first message lands).
@@ -372,9 +382,56 @@
       })
       .catch(function() {}); // page is web-reliant; leave the list empty on failure
   }
-  // renderedSidebarSig is the signature of the list now on screen; '' forces
-  // the first render.
+  // renderedSidebarSig is the signature of the active list now on screen; ''
+  // forces the first render.
   let renderedSidebarSig = '';
+
+  // --- Archived sessions on demand ---
+  // The archive holds most of the session history (2,000 of 2,040 sessions on
+  // the deployment this was written for), and the folder starts folded. Rows
+  // load when it opens, and more load as the reader scrolls to the end.
+  const ARCHIVED_PAGE = 50;
+  const archivedRows = new Map(); // archived session id -> row
+  let archivedCount = 0;          // the server's total, for the folder label
+  let archivedLoaded = false;     // first page fetched
+  let archivedMore = false;       // the server has another page
+  let archivedLoading = false;
+
+  function resetArchived() {
+    archivedRows.forEach(function(row) { row.remove(); });
+    archivedRows.clear();
+    archivedLoaded = false;
+    archivedMore = false;
+    archivedCursor = 0;
+  }
+  // archivedCursor is the archived_at of the oldest row loaded, which is the
+  // "before" value for the next page.
+  let archivedCursor = 0;
+
+  function loadArchivedPage() {
+    if (archivedLoading || (archivedLoaded && !archivedMore)) return;
+    const archList = document.getElementById('archived-list');
+    if (!archList) return;
+    archivedLoading = true;
+    fetch('/api/sessions?archived=1&limit=' + ARCHIVED_PAGE +
+          (archivedCursor ? '&before=' + archivedCursor : ''))
+      .then(function(resp) { return resp.ok ? resp.json() : null; })
+      .then(function(data) {
+        archivedLoading = false;
+        if (!data || !Array.isArray(data.sessions)) return;
+        for (const s of data.sessions) {
+          if (!s || !s.id || archivedRows.has(s.id)) continue;
+          const row = sessionLink(s, activeSession);
+          row.dataset.archivedAt = String(s.archived_at || 0);
+          archivedRows.set(s.id, row);
+          archList.appendChild(row);
+          archivedCursor = s.archived_at || archivedCursor;
+        }
+        archivedLoaded = true;
+        archivedMore = !!data.more;
+      })
+      .catch(function() { archivedLoading = false; });
+  }
 
   // One sidebar row: a plain link to the session, plus a run/idle icon on
   // active rows. Rows carry no per-session actions — rename and archive live on
@@ -434,11 +491,26 @@
       const caret = document.getElementById('archived-caret');
       if (caret) caret.textContent = archivedOpen ? '\u25be' : '\u25b8';
     }
+    // Opening the folder is what asks for its rows; the first page arrives here
+    // and later pages follow on scroll (below).
+    if (archivedOpen) loadArchivedPage();
   }
   if (archivedToggle) {
     archivedToggle.addEventListener('click', function() {
       setArchivedOpen(archivedListEl ? archivedListEl.hidden : false);
     });
+  }
+  // Scrolling to the end of an open folder fetches the next page. The sidebar
+  // is the scrolling box, and the folder sits at its end, so this fires only
+  // when the reader has reached the bottom.
+  const sidebarEl = document.querySelector('.sidebar');
+  if (sidebarEl) {
+    sidebarEl.addEventListener('scroll', function() {
+      if (!archivedOpen) return;
+      if (sidebarEl.scrollTop + sidebarEl.clientHeight >= sidebarEl.scrollHeight - 200) {
+        loadArchivedPage();
+      }
+    }, { passive: true });
   }
   setArchivedOpen(false);
 
@@ -750,7 +822,8 @@
   // environment it lost when it was archived.
   let rebuildHosts = [];
   function loadRebuildHosts() {
-    fetch('/api/hosts').then(function(r) { return r.ok ? r.json() : null; }).then(function(resp) {
+    // repos=0: rebuild rows need only the host's id and name.
+    fetch('/api/hosts?repos=0').then(function(r) { return r.ok ? r.json() : null; }).then(function(resp) {
       rebuildHosts = ((resp && resp.hosts) || []).filter(function(h) { return h.connected; });
       if (execPicker && !execPicker.hidden && execProvider) renderExecPicker(execProvider);
     }).catch(function() {});

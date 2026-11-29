@@ -12,9 +12,35 @@ import (
 // handleHosts returns every registered execution host (persistent agents that
 // can provision execution contexts, e.g. the laptop agent), for the web UI's
 // "new chat on" picker.
+//
+// Each host's repo list is the bulk of this response — hundreds of paths, for a
+// picker that needs them only once a host is chosen — so ?repos=0 leaves it
+// out, and ?id=<host> returns that one host with its repos.
 func (s *Server) handleHosts(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(api.HostsResponse{Hosts: s.store.Hosts()})
+	hosts := s.store.Hosts()
+	if id := r.URL.Query().Get("id"); id != "" {
+		kept := hosts[:0]
+		for _, h := range hosts {
+			if h.ID == id {
+				kept = append(kept, h)
+			}
+		}
+		hosts = kept
+	}
+	if r.URL.Query().Get("repos") == "0" {
+		// Context is shared with the store, so copy it before clearing the
+		// field: trimming the response must not trim the server's state.
+		for i := range hosts {
+			if hosts[i].Context == nil {
+				continue
+			}
+			ctx := *hosts[i].Context
+			ctx.Repos = nil
+			hosts[i].Context = &ctx
+		}
+	}
+	_ = json.NewEncoder(w).Encode(api.HostsResponse{Hosts: hosts})
 }
 
 // handleHostExec registers a client as an execution host and holds the

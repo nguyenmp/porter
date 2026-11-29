@@ -18,6 +18,7 @@ import (
 	"log"
 	"net/http"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -578,9 +579,67 @@ func (s *Server) handleAsset(w http.ResponseWriter, r *http.Request) {
 // handleList returns every live session, newest first, for the web sidebar.
 // The server is the source of truth for which sessions exist, so a client can
 // render the list from here instead of keeping its own registry.
+// archivedPageSize is the default number of archived sessions one page holds.
+const archivedPageSize = 50
+
+// handleList serves the sidebar's session list. Archived sessions outnumber
+// active ones by a wide margin and the sidebar keeps them folded away, so a
+// normal refresh returns the active rows plus the archived count, and asking
+// for ?archived=1 returns one page of archived rows instead, newest archive
+// first, with before=<archived_at> paging back.
 func (s *Server) handleList(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(api.SessionsResponse{Sessions: s.store.List()})
+	all := s.store.List()
+	if r.URL.Query().Get("archived") != "1" {
+		active := make([]api.SessionSummary, 0, len(all))
+		archived := 0
+		for _, sum := range all {
+			if sum.ArchivedAt != 0 {
+				archived++
+				continue
+			}
+			active = append(active, sum)
+		}
+		_ = json.NewEncoder(w).Encode(api.SessionsResponse{Sessions: active, Archived: archived})
+		return
+	}
+	limit := archivedPageSize
+	if v := r.URL.Query().Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			http.Error(w, "bad limit", http.StatusBadRequest)
+			return
+		}
+		limit = n
+	}
+	before := int64(0)
+	if v := r.URL.Query().Get("before"); v != "" {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			http.Error(w, "bad before", http.StatusBadRequest)
+			return
+		}
+		before = n
+	}
+	paged := make([]api.SessionSummary, 0, len(all))
+	for _, sum := range all {
+		if sum.ArchivedAt != 0 {
+			paged = append(paged, sum)
+		}
+	}
+	sort.Slice(paged, func(i, j int) bool { return paged[i].ArchivedAt > paged[j].ArchivedAt })
+	page := make([]api.SessionSummary, 0, limit)
+	for _, sum := range paged {
+		if before > 0 && sum.ArchivedAt >= before {
+			continue
+		}
+		if len(page) == limit {
+			_ = json.NewEncoder(w).Encode(api.SessionsResponse{Sessions: page, More: true})
+			return
+		}
+		page = append(page, sum)
+	}
+	_ = json.NewEncoder(w).Encode(api.SessionsResponse{Sessions: page})
 }
 
 // ssePingInterval is how often a stream with nothing to say writes a comment

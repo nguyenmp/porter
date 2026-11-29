@@ -3421,7 +3421,8 @@ func TestArchiveUnarchiveSession(t *testing.T) {
 		t.Fatalf("fresh session = %+v, want one active row", list.Sessions)
 	}
 
-	// Archive: 204, and the row carries a nonzero archived_at.
+	// Archive: the default list drops the row and counts it, and the archived
+	// page returns it with a nonzero archived_at.
 	if err := c.Archive(ctx, info.ID); err != nil {
 		t.Fatalf("Archive: %v", err)
 	}
@@ -3429,8 +3430,15 @@ func TestArchiveUnarchiveSession(t *testing.T) {
 	if err := fetchJSON(srv.URL+api.SessionsPath, &list); err != nil {
 		t.Fatalf("list after archive: %v", err)
 	}
+	if len(list.Sessions) != 0 || list.Archived != 1 {
+		t.Fatalf("list after archive = %d rows, %d archived; want 0 rows and 1 archived", len(list.Sessions), list.Archived)
+	}
+	list = api.SessionsResponse{}
+	if err := fetchJSON(srv.URL+api.SessionsPath+"?archived=1", &list); err != nil {
+		t.Fatalf("archived list: %v", err)
+	}
 	if len(list.Sessions) != 1 || list.Sessions[0].ArchivedAt == 0 {
-		t.Fatalf("archived session = %+v, want archived_at set", list.Sessions)
+		t.Fatalf("archived page = %+v, want one row with archived_at set", list.Sessions)
 	}
 
 	// Archiving again is idempotent (no error).
