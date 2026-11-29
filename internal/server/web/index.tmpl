@@ -197,13 +197,25 @@
   // context for a new chat. Choosing one sends host=<id> with the create
   // POST; the server provisions a provider on that host before returning, so
   // the first message runs there. Disconnected hosts are greyed out.
+  // Two parts of the page want the host list — the new-chat picker and the
+  // rebuild rows — and both need names only, so they share one request instead
+  // of fetching it twice on load. repos=0 leaves out the repo paths, which the
+  // picker fetches for the host it chooses.
+  let hostsPromise = null;
+  function fetchHosts() {
+    if (!hostsPromise) {
+      hostsPromise = fetch('/api/hosts?repos=0')
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(resp) { return (resp && resp.hosts) || []; })
+        .catch(function() { return []; });
+    }
+    return hostsPromise;
+  }
+
   (function() {
     const sel = document.getElementById('new-chat-host');
     if (!sel) return;
-    // repos=0: the repo list of each host is the bulk of the response, and the
-    // picker needs it only once a host is chosen (fetched below on select).
-    fetch('/api/hosts?repos=0').then(function(r) { return r.json(); }).then(function(resp) {
-      const hosts = (resp && resp.hosts) || [];
+    fetchHosts().then(function(hosts) {
       const byID = {};
       for (const h of hosts) {
         byID[h.id] = h;
@@ -623,7 +635,17 @@
   function refreshSidebar() { renderSidebar(activeSession || null); }
   if (window.EventSource) {
     const sidebarStream = new EventSource('/api/sessions/stream');
-    sidebarStream.addEventListener('sessions', refreshSidebar);
+    // The server sends one event as soon as the stream connects. The load
+    // render has just fetched the list, so that first event would only repeat
+    // the request. Later events — a real change, or a reconnect — refresh.
+    let sidebarFirstEvent = true;
+    sidebarStream.addEventListener('sessions', function() {
+      if (sidebarFirstEvent) {
+        sidebarFirstEvent = false;
+        return;
+      }
+      refreshSidebar();
+    });
   }
   setInterval(function() { if (!document.hidden) refreshSidebar(); }, 20000);
 
@@ -822,11 +844,10 @@
   // environment it lost when it was archived.
   let rebuildHosts = [];
   function loadRebuildHosts() {
-    // repos=0: rebuild rows need only the host's id and name.
-    fetch('/api/hosts?repos=0').then(function(r) { return r.ok ? r.json() : null; }).then(function(resp) {
-      rebuildHosts = ((resp && resp.hosts) || []).filter(function(h) { return h.connected; });
+    fetchHosts().then(function(hosts) {
+      rebuildHosts = hosts.filter(function(h) { return h.connected; });
       if (execPicker && !execPicker.hidden && execProvider) renderExecPicker(execProvider);
-    }).catch(function() {});
+    });
   }
 
   // appendRebuildRows adds one rebuild row per place this chat can run: the
