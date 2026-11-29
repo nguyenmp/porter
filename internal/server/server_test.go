@@ -1199,13 +1199,14 @@ func TestViewRendersToolResultTiming(t *testing.T) {
 	// The args snippet is HTML-escaped in the summary (deliberately, like all
 	// other tool text), so assert on the escaped form.
 	for _, want := range []string{
-		`tool call: shell`,       // tool name in the call header
-		`tool result: shell`,     // tool name in the result header
-		`echo hi`,                // args snippet from the call
-		`&#34;command&#34;`,      // escaped JSON in the args snippet
-		"{\n  &#34;command&#34;", // pretty-printed JSON in the call body
-		`exit_code: 0 · `,        // exit status + duration marker in the result header
-		`title="`,                // wall-clock tooltip
+		`class="tool-call"`,       // the call block
+		`class="tool-result"`,     // the result block
+		`class="tool-name">shell`, // tool name in both headers
+		`echo hi`,                 // args snippet from the call
+		`&#34;command&#34;`,       // escaped JSON in the args snippet
+		"{\n  &#34;command&#34;",  // pretty-printed JSON in the call body
+		`exit_code: 0 · `,         // exit status + duration marker in the result header
+		`title="`,                 // wall-clock tooltip
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("view missing %q; got:\n%s", want, s)
@@ -1843,8 +1844,9 @@ func TestRestartPersistsSessionState(t *testing.T) {
 	vbody, _ := io.ReadAll(viewResp.Body)
 	view := string(vbody)
 	for _, want := range []string{
-		`tool call: shell`,
-		`tool result: shell`,
+		`class="tool-call"`,
+		`class="tool-result"`,
+		`class="tool-name">shell`,
 		`echo hi`,
 		`exit_code: 0 · `,
 		`title="`,

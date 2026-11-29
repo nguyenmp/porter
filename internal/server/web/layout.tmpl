@@ -13,12 +13,12 @@
 	<script src="/web/markdown-it-task-lists.min.js"></script>
 	<style>
 		html, body { height: 100%; }
-		body { font-family: sans-serif; margin: 0; overflow: hidden; }
+		body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif; margin: 0; overflow: hidden; color: #1f2328; }
 		#app { display: flex; gap: 1.5rem; align-items: stretch; height: 100vh; height: 100dvh; }
 		.sidebar { width: 220px; flex-shrink: 0; padding: 1rem 0 1rem 1rem; overflow-y: auto; }
 		.sidebar .brand { display: block; margin-bottom: 0.75rem; font-weight: bold; font-size: 1.1em; }
 		/* Connection / turn status indicator */
-		.status { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.75rem; font-size: 0.8em; color: #666; }
+		.status { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.75rem; font-size: 0.8em; color: #4a5260; }
 		.status-dot { width: 8px; height: 8px; border-radius: 50%; background: #999; }
 		.status-ok .status-dot { background: #2e8b57; }
 		.status-run .status-dot { background: #d97706; }
@@ -40,7 +40,7 @@
 		.repo-row input:first-child { flex: 2 1 auto; }
 		.repo-row button { flex: 0 0 auto; width: auto; padding: 0.3rem 0.5rem; border: 1px solid #ccc; border-radius: 4px; background: #fff; color: #333; cursor: pointer; font-size: 0.85em; }
 		.repo-row button:hover { background: #f0f0f0; }
-		#add-repo-btn { margin-top: 0.35rem; width: 100%; padding: 0.25rem 0.5rem; border: 1px dashed #ccc; border-radius: 4px; background: #fff; color: #666; cursor: pointer; font-size: 0.8em; }
+		#add-repo-btn { margin-top: 0.35rem; width: 100%; padding: 0.25rem 0.5rem; border: 1px dashed #ccc; border-radius: 4px; background: #fff; color: #4a5260; cursor: pointer; font-size: 0.8em; }
 		#add-repo-btn:hover { background: #f0f0f0; color: #333; }
 		#session-list, #archived-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
 		#session-list a, #archived-list a { display: block; padding: 0.35rem 0.5rem; border-radius: 4px; color: #333; text-decoration: none; font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -53,8 +53,8 @@
 		.session-state { flex: none; font-size: 0.8em; line-height: 1; }
 		/* Archived rows read as filed-away: dimmed, but fully clickable —
 		   chatting with one unarchives it server-side. */
-		#archived-list a { color: #999; }
-		#archived-list a:hover { color: #666; }
+		#archived-list a { color: #6b7280; }
+		#archived-list a:hover { color: #4a5260; }
 		#archived-list a.active { color: #333; }
 		/* The Archived folder: a collapsible section below the active list,
 		   collapsed by default with its count in the header. */
@@ -62,7 +62,7 @@
 		.archived-toggle {
 			display: flex; align-items: center; gap: 0.3rem;
 			width: 100%; padding: 0.3rem 0.5rem; border: none; background: none;
-			color: #888; font-size: 0.8em; cursor: pointer; border-radius: 4px; text-align: left;
+			color: #5b6470; font-size: 0.8em; cursor: pointer; border-radius: 4px; text-align: left;
 		}
 		.archived-toggle:hover { background: #f5f5f5; }
 		.archived-toggle:focus-visible { outline: 2px solid #007bff; outline-offset: 1px; }
@@ -73,13 +73,13 @@
 		   Both are always visible, so the actions are discoverable and
 		   accessible without a hover gate. */
 		.chat-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.4rem 0.75rem; }
-		.chat-title-wrap { display: flex; align-items: center; gap: 0.3rem; min-width: 0; }
+		.chat-title-wrap { display: flex; align-items: center; gap: 0.3rem; min-width: 0; flex: 1 1 auto; }
 		.chat-title {
 			font-size: 0.95rem; font-weight: 600; color: #333;
-			white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 24rem;
+			white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(64rem, 100%);
 		}
 		.rename-btn {
-			padding: 0.15rem 0.45rem; border: none; background: none; color: #888;
+			padding: 0.15rem 0.45rem; border: none; background: none; color: #5b6470;
 			font-size: 0.9rem; cursor: pointer; border-radius: 4px; flex-shrink: 0;
 		}
 		.rename-btn:hover { background: #f0f0f0; color: #333; }
@@ -96,35 +96,50 @@
 		.archive-btn:hover { background: #f0f0f0; }
 		.archive-btn:focus-visible { outline: 2px solid #007bff; outline-offset: 1px; }
 		.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-		.msg { margin-bottom: 0.75rem; padding: 0.5rem; border-radius: 4px; position: relative; }
-		.msg-user { background: #e8f4fd; }
-		.msg-assistant { background: #f5f5f5; }
+		/* A turn reads as text on the page, not as a stack of cards: only the
+		   user's own words get a card, so they can be found again when scrolling
+		   back. An assistant reply sits on the page with no box around it. */
+		.msg { margin: 0 0 1.5rem; padding: 0; border-radius: 10px; position: relative; }
+		.msg-user { background: #f1f3f6; padding: 0.65rem 0.9rem; max-width: 68ch; }
+		.msg-assistant { background: none; }
+		/* #chat > * pins every direct child at 1000px. That rule carries an id,
+		   so it beats .msg-user's own 68ch cap; restate the cap at the same
+		   weight or the user's words run the full width. */
+		#chat > .msg-user { max-width: 68ch; margin-right: 0; margin-left: auto; }
+		/* A reply is the page's content, so it is the darkest text on it. The
+		   reasoning and the tool trace around it stay dim, which is what makes
+		   the reply easy to find when scrolling. */
+		.msg-assistant .msg-content { color: #111318; }
 		.msg-error { background: #fdecea; border: 1px solid #f5c2c2; }
 		.msg-error .msg-role { color: #b33; }
 		/* System messages (e.g. execution-provider change notices) render as a
 		   dim status line so the user sees the environment change without it
 		   reading as conversation content. */
 		.msg-system { background: transparent; padding: 0.15rem 0.5rem; }
-		.msg-system .msg-role { color: #999; font-weight: normal; }
-		.msg-system .msg-content { color: #888; font-size: 0.8em; white-space: pre-wrap; }
+		.msg-system .msg-role { color: #6b7280; font-weight: normal; }
+		.msg-system .msg-content { color: #5b6470; font-size: 0.8em; white-space: pre-wrap; }
 		/* Per-turn token count rendered after a completed turn (mirrors the
 		   REPL's "(N in, M out tokens)" line): small and dim so it reads as
 		   metadata under the final message, not part of the conversation. */
-		.token-line { font-size: 0.75em; color: #999; margin: 0.15rem 0 0.5rem; padding: 0 0.5rem; }
+		.token-line { font-size: 0.75em; color: #6b7280; margin: 0.15rem 0 0.5rem; padding: 0 0.5rem; }
 		/* Session token total rendered below the message form: the same small
 		   dim metadata style as the per-turn .token-line, centered as a footer
 		   under the input box. No display property is set, so the `hidden`
 		   attribute (page-load zero totals, and JS on the first completed turn)
 		   still hides it via the UA rule. */
-		.session-total { font-size: 0.75em; color: #999; text-align: center; margin: 0 auto; max-width: 1000px; padding: 0 0.5rem 0.75rem; box-sizing: border-box; }
-		.msg-role { font-size: 0.8em; font-weight: bold; color: #666; display: block; margin-bottom: 0.25rem; }
+		.session-total { font-size: 0.75em; color: #6b7280; text-align: center; margin: 0 auto; max-width: 1000px; padding: 0 0.5rem 0.75rem; box-sizing: border-box; }
+		.msg-role { font-size: 0.75em; font-weight: 600; letter-spacing: 0.02em; color: #4a5260; display: block; margin-bottom: 0.35rem; }
+		/* The card and the layout already say who spoke, so the user and
+		   assistant labels take no space. They stay in the DOM, off screen, so a
+		   screen reader still announces them. */
+		.msg-user > .msg-role, .msg-assistant > .msg-role { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 		/* Always-visible local-time chip on each message/tool result, top-right
 		   of the element. Clicking it expands the .msg-meta detail panel
 		   (duration / end / UTC); times are always seconds-precise and show
 		   the date when a message is not from today. */
 		.msg-time {
 			font-size: 0.75em;
-			color: #999;
+			color: #6b7280;
 			background: none;
 			border: none;
 			padding: 0;
@@ -133,17 +148,25 @@
 			white-space: nowrap;
 		}
 		.msg-time:hover, .msg-time:focus-visible { color: #333; text-decoration: underline; }
-		.msg > .msg-time { position: absolute; top: 0.55rem; right: 0.55rem; }
+		/* Times are metadata, not conversation: they appear when the reader
+		   points at a message or tabs to it, and stay out of the way otherwise. */
+		.msg > .msg-time { position: absolute; top: 0.1rem; right: 0; opacity: 0; transition: opacity 0.12s; }
+		.msg-user > .msg-time { top: 0.55rem; right: 0.6rem; }
+		.msg:hover > .msg-time, .msg:focus-within > .msg-time { opacity: 1; }
 		.tool-result summary .msg-time { position: static; margin-left: auto; flex-shrink: 0; }
 		.msg-meta {
 			font-size: 0.75em;
-			color: #888;
+			color: #5b6470;
 			line-height: 1.35;
 			margin: 0 0 0.35rem;
 			white-space: pre-line;
 		}
 		.tool-result + .msg-meta { margin: 0.1rem 0 0.35rem; }
-		.msg-content { white-space: normal; }
+		.msg-content { white-space: normal; line-height: 1.6; }
+		/* Reading measure: prose stays near 68 characters a line however wide the
+		   window is. Tables, code and diagrams keep the full column width, because
+		   they need the room and long lines only tire the eye in prose. */
+		.msg-content :is(p, li, blockquote, h1, h2, h3, h4, h5, h6) { max-width: 68ch; }
 		/* Images attached to a user message. Capped in height so a screenshot
 		   never pushes the conversation out of view, and object-fit keeps the
 		   aspect ratio when the cap bites. A message with images and no text
@@ -184,11 +207,18 @@
 			position: absolute; top: -6px; right: -6px;
 			width: 18px; height: 18px; line-height: 1;
 			border: 1px solid #bbb; border-radius: 50%;
-			background: #fff; color: #666; cursor: pointer;
+			background: #fff; color: #4a5260; cursor: pointer;
 			font-size: 12px; padding: 0;
 		}
-		.tool-call, .tool-result { margin-top: 0.5rem; }
-		.tool-call summary, .tool-result summary { cursor: pointer; font-size: 0.85em; color: #555; }
+		/* A turn's tool runs read as one quiet trace under the reply: no boxes, a
+		   shared left rule so a batch hangs together, and one short line a step. */
+		.tool-call, .tool-result { margin: 0; padding-left: 0.7rem; border-left: 2px solid #e4e7ec; }
+		.msg-content + .tool-call, .msg-content + .tool-result { margin-top: 0.5rem; }
+		.tool-call summary, .tool-result summary { cursor: pointer; font-size: 0.78rem; color: #6b7280; padding: 0.18rem 0; line-height: 1.4; }
+		.tool-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #4a5260; }
+		.tool-step { color: #767676; }
+		.tool-result .tool-status, .tool-result summary .tool-status { color: #2f7d4f; }
+		.tool-result[data-cancelled] .tool-status, .tool-result[data-timed-out] .tool-status { color: #9a4a12; }
 		.tool-call pre, .tool-result pre { background: #1e1e1e; color: #d4d4d4; padding: 0.5rem; border-radius: 4px; overflow-x: auto; white-space: pre-wrap; }
 		/* render_iframe tool results are always-expanded sandboxed iframes on a
 		   white card, not collapsed code blocks: the committed content of one
@@ -247,7 +277,7 @@
 			cursor: pointer;
 		}
 		.tool-cancel:hover { background: #fbe9e9; }
-		.tool-cancel:disabled { border-color: #ccc; color: #999; background: #f5f5f5; cursor: default; }
+		.tool-cancel:disabled { border-color: #ccc; color: #6b7280; background: #f5f5f5; cursor: default; }
 		/* Markdown-rendered content */
 		.msg-content p { margin: 0.5em 0; }
 		.msg-content p:first-child { margin-top: 0; }
@@ -259,7 +289,7 @@
 		.msg-content code { background: #e0e0e0; padding: 0.1em 0.3em; border-radius: 3px; font-size: 0.9em; }
 		.msg-content pre code { background: none; padding: 0; }
 		.msg-content ul, .msg-content ol { padding-left: 1.5em; }
-		.msg-content blockquote { border-left: 3px solid #ccc; margin: 0.5em 0; padding-left: 1em; color: #666; }
+		.msg-content blockquote { border-left: 3px solid #ccc; margin: 0.5em 0; padding-left: 1em; color: #4a5260; }
 		.msg-content h1, .msg-content h2, .msg-content h3 { margin: 0.5em 0 0.3em; }
 		/* Mermaid diagrams replace their source code block with a rendered
 		   SVG once the message commits: white card (mermaid colors assume a
@@ -269,12 +299,15 @@
 		.msg-content .mermaid svg { max-width: 100%; height: auto; }
 		/* A diagram that failed to parse keeps its source code block and gains
 		   this caption, so the message still reads as authored. */
-		.mermaid-error { font-size: 0.8em; color: #999; margin: 0.5em 0 0; }
+		.mermaid-error { font-size: 0.8em; color: #6b7280; margin: 0.5em 0 0; }
 		/* Humanize variant tabs: an assistant reply that got plain-language
 		   passes shows "Original" + "Humanized N" tabs above its content. The
 		   first pass is automatic; the "+" button chains another pass from the
 		   latest version. The active tab's pane is the visible one. */
-		.variant-tabs { margin: 0.15rem 0 0.4rem; }
+		/* The variant tab bar is a control, not content: it stays quiet until the
+		   reader points at the reply it belongs to. */
+		.variant-tabs { margin: 0.15rem 0 0.4rem; opacity: 0.55; transition: opacity 0.12s; }
+		.msg:hover .variant-tabs, .msg:focus-within .variant-tabs { opacity: 1; }
 		.variant-tab, .variant-add {
 			font-size: 0.8em; padding: 0.15rem 0.6rem; margin-right: 0.25rem;
 			border: 1px solid #ccc; border-radius: 10px; background: #fff;
@@ -283,10 +316,10 @@
 		.variant-tab:hover, .variant-add:hover { background: #f0f0f0; color: #333; }
 		.variant-tab.variant-active { background: #e0e7ff; border-color: #b3c0ff; color: #223; font-weight: bold; }
 		.variant-tab.variant-failed { border-color: #f5c2c2; color: #b33; }
-		.variant-tab.variant-pending-tab { color: #888; font-style: italic; }
+		.variant-tab.variant-pending-tab { color: #5b6470; font-style: italic; }
 		.variant-pane { display: none; }
 		.variant-pane.variant-active { display: block; }
-		.variant-pending { color: #888; font-size: 0.85em; font-style: italic; }
+		.variant-pending { color: #5b6470; font-size: 0.85em; font-style: italic; }
 		.variant-error { color: #b33; font-size: 0.85em; }
 		/* Live-streamed markdown is rendered per segment (.md-seg) while the
 		   committed copy is one contiguous block, so normalize the first/last
@@ -324,22 +357,25 @@
 			cursor: pointer;
 		}
 		.stop-btn:hover { background: #fbe9e9; }
-		.stop-btn:disabled { border-color: #ccc; color: #999; background: #f5f5f5; cursor: default; }
+		.stop-btn:disabled { border-color: #ccc; color: #6b7280; background: #f5f5f5; cursor: default; }
 		/* Stopped-turn marker: the same small dim metadata style as .token-line,
 		   rendered after a turn the user aborted with the Stop button. */
-		.turn-stopped { font-size: 0.75em; color: #999; margin: 0.15rem 0 0.5rem; padding: 0 0.5rem; }
-		.reasoning { color: #888; font-style: italic; margin: 0.25rem 0; padding: 0.25rem 0.5rem; border-left: 2px solid #ccc; }
+		.turn-stopped { font-size: 0.75em; color: #6b7280; margin: 0.15rem 0 0.5rem; padding: 0 0.5rem; }
+		/* Reasoning is prose too, so it takes the same 68ch measure. #chat > *
+		   sets the 1000px column and carries an id, so the cap needs the id too. */
+		#chat > .reasoning, .reasoning { max-width: 68ch; }
+		.reasoning { color: #6b7280; font-style: italic; margin: 0.25rem 0; padding: 0.25rem 0.5rem; border-left: 2px solid #eceef1; }
 		.reasoning-toggle { display: inline-flex; align-items: baseline; cursor: pointer; padding: 0 0.3rem; margin: 0 0.4rem 0 -0.3rem; border-radius: 3px; }
 		.reasoning-toggle:hover { background: #e9e9e9; }
 		.reasoning-toggle:focus-visible { outline: 2px solid #007bff; outline-offset: 1px; }
-		.reasoning-caret { font-style: normal; font-size: 0.65rem; margin-right: 0.3rem; color: #aaa; }
-		.reasoning-label { font-style: normal; font-size: 0.72rem; letter-spacing: 0.03em; color: #777; }
+		.reasoning-caret { font-style: normal; font-size: 0.65rem; margin-right: 0.3rem; color: #9aa1ab; }
+		.reasoning-label { font-style: normal; font-size: 0.72rem; letter-spacing: 0.03em; color: #6b7280; }
 		.reasoning-text { display: block; }
 		/* The "..." marker above the last line when more reasoning lines are
 		   hidden. Hidden by default and shown via .show (a class toggle, so the
 		   hidden state doesn't fight the `hidden` attribute's display:none).
 		   Its own block row sits between the toggle and the collapsed last line. */
-		.reasoning-more { display: none; color: #aaa; font-style: normal; font-size: 0.85em; line-height: 1; margin-bottom: 0.15em; }
+		.reasoning-more { display: none; color: #767676; font-style: normal; font-size: 0.85em; line-height: 1; margin-bottom: 0.15em; }
 		.reasoning-more.show { display: block; }
 		/* Collapsed: lock the text to exactly one rendered line and show the
 		   standard trailing ellipsis via text-overflow. display:block makes the
@@ -373,11 +409,11 @@
 		   message form showing where the session's commands run. The button
 		   opens a popover (anchored above the bar so it never covers the
 		   input) listing every provider; clicking one switches execution. */
-		.exec-bar { position: relative; display: flex; align-items: center; gap: 0.4rem; width: 100%; max-width: 1000px; margin: 0 auto; padding: 0.25rem 0.5rem 0; box-sizing: border-box; font-size: 0.78em; color: #888; }
+		.exec-bar { position: relative; display: flex; align-items: center; gap: 0.4rem; width: 100%; max-width: 1000px; margin: 0 auto; padding: 0.25rem 0.5rem 0; box-sizing: border-box; font-size: 0.78em; color: #5b6470; }
 		.exec-label { flex-shrink: 0; }
 		.exec-picker-btn { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.55rem; border: 1px solid #ccc; border-radius: 999px; background: #fff; color: #333; font-size: 0.85em; cursor: pointer; }
 		.exec-picker-btn:hover { background: #f0f0f0; }
-		.exec-caret { font-size: 0.7em; color: #999; }
+		.exec-caret { font-size: 0.7em; color: #6b7280; }
 		.exec-picker {
 			position: absolute;
 			bottom: calc(100% + 0.4rem);
@@ -397,20 +433,20 @@
 		.exec-picker-row:hover { background: #f0f0f0; }
 		.exec-picker-row.active { font-weight: bold; }
 		.exec-picker-row .row-name { display: flex; align-items: center; gap: 0.4rem; }
-		.exec-picker-row .row-kind { font-size: 0.68em; text-transform: uppercase; letter-spacing: 0.04em; color: #999; border: 1px solid #ddd; border-radius: 3px; padding: 0 0.3em; flex-shrink: 0; }
+		.exec-picker-row .row-kind { font-size: 0.68em; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; border: 1px solid #ddd; border-radius: 3px; padding: 0 0.3em; flex-shrink: 0; }
 		.exec-picker-row .row-check { margin-left: auto; color: #2e8b57; font-size: 0.9em; }
-		.exec-picker-row .row-detail { font-size: 0.8em; color: #888; font-weight: normal; margin-top: 0.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-		.exec-picker-divider { margin: 0.35rem 0.2rem 0.15rem; padding-top: 0.35rem; border-top: 1px solid #eee; font-size: 0.68em; text-transform: uppercase; letter-spacing: 0.04em; color: #999; }
-		.empty-state { text-align: center; color: #666; margin-top: 4rem; }
+		.exec-picker-row .row-detail { font-size: 0.8em; color: #5b6470; font-weight: normal; margin-top: 0.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.exec-picker-divider { margin: 0.35rem 0.2rem 0.15rem; padding-top: 0.35rem; border-top: 1px solid #eee; font-size: 0.68em; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; }
+		.empty-state { text-align: center; color: #4a5260; margin-top: 4rem; }
 /* Sandbox path bar: shows the session's working directory below the
 		   exec bar, with buttons to copy the path or open it in Finder (local
 		   sandboxes only). Hidden by default; JS shows it when the exec status
 		   reports a CWD. */
-		.sandbox-bar { display: none; align-items: center; gap: 0.3rem; width: 100%; max-width: 1000px; margin: 0 auto; padding: 0.1rem 0.5rem; box-sizing: border-box; font-size: 0.75em; color: #999; }
+		.sandbox-bar { display: none; align-items: center; gap: 0.3rem; width: 100%; max-width: 1000px; margin: 0 auto; padding: 0.1rem 0.5rem; box-sizing: border-box; font-size: 0.75em; color: #6b7280; }
 		.sandbox-bar.show { display: flex; }
-		.sandbox-label { flex-shrink: 0; color: #aaa; }
+		.sandbox-label { flex-shrink: 0; color: #767676; }
 		.sandbox-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
-		.sandbox-btn { display: inline-flex; align-items: center; justify-content: center; border: none; background: none; color: #999; cursor: pointer; padding: 0.15rem 0.3rem; border-radius: 3px; font-size: 1em; line-height: 1; }
+		.sandbox-btn { display: inline-flex; align-items: center; justify-content: center; border: none; background: none; color: #6b7280; cursor: pointer; padding: 0.15rem 0.3rem; border-radius: 3px; font-size: 1em; line-height: 1; }
 		.sandbox-btn:hover { background: #f0f0f0; color: #333; }
 		.sandbox-btn:active { background: #e0e0e0; }
 		.sandbox-btn-copied { color: #2e8b57; }

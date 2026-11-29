@@ -166,8 +166,14 @@ func argsSnippet(args string) string {
 	if err := json.Unmarshal([]byte(args), &in); err == nil && in != nil {
 		delete(in, llm.ArgPorterDescription)
 		delete(in, llm.ArgPorterTimeout)
-		if b, err := json.Marshal(in); err == nil {
-			s = string(b)
+		// SetEscapeHTML(false) keeps ">" and "&" as the model wrote them. The
+		// default encoder turns "2>&1" into "2\u003e\u00261", which is unreadable
+		// in a one-line header.
+		var b bytes.Buffer
+		enc := json.NewEncoder(&b)
+		enc.SetEscapeHTML(false)
+		if err := enc.Encode(in); err == nil {
+			s = strings.TrimSuffix(b.String(), "\n")
 		}
 	}
 	flat := strings.Join(strings.Fields(s), " ")

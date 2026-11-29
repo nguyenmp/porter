@@ -80,7 +80,7 @@ func TestViewDuringToolRunReportsNoResult(t *testing.T) {
 	if strings.Contains(view, `class="tool-result`) {
 		t.Errorf("view rendered a result block for a call that is still running")
 	}
-	if !strings.Contains(view, "tool call: shell") {
+	if !strings.Contains(view, `class="tool-name">shell`) {
 		t.Errorf("view dropped the running call itself")
 	}
 

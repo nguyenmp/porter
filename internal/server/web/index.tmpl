@@ -2026,9 +2026,9 @@
     let html = '';
     for (const call of calls) {
       const purpose = purposeOf(call.function.arguments);
-      html += '<details class="tool-call"><summary>tool call: ' + escapeHTML(call.function.name) +
-              (purpose ? ' — ' + escapeHTML(purpose)
-                       : (call.function.arguments ? ' ' + escapeHTML(argsSnippet(call.function.arguments)) : '')) + '</summary>' +
+      html += '<details class="tool-call"><summary><span class="tool-step">▸</span> <span class="tool-name">' + escapeHTML(call.function.name) + '</span>' +
+              (purpose ? ' — <span class="tool-purpose">' + escapeHTML(purpose) + '</span>'
+                       : (call.function.arguments ? ' <span class="tool-purpose">' + escapeHTML(argsSnippet(call.function.arguments)) + '</span>' : '')) + '</summary>' +
               '<pre><code>' + escapeHTML(prettyJSON(call.function.arguments)) + '</code></pre></details>';
     }
     return html;
@@ -2117,7 +2117,7 @@
     // what this call is for (name — description); while they are still
     // streaming in it shows the raw arguments, same as before.
     const purpose = purposeOf(run.args);
-    const summary = 'tool call: ' + (run.name || '') +
+    const summary = '▸ ' + (run.name || '') +
                     (purpose ? ' — ' + purpose
                              : (run.args ? ' ' + argsSnippet(run.args) : ''));
     run.callEl.querySelector('.tool-call-name').textContent = summary;
@@ -2440,7 +2440,7 @@
       // collapsed result's summary (name, purpose, duration/status) so the
       // block still reads as one tool result.
       const purpose = purposeOf(run.args);
-      const base = 'tool result: render_iframe' + (purpose ? ' — ' + purpose : '');
+      const base = '↳ render_iframe' + (purpose ? ' — ' + purpose : '');
       const dur = (run.finishedAt || 0) - (run.startedAt || 0);
       let status = '';
       if (run.status === 'cancelled') status = 'cancelled';
@@ -2454,9 +2454,9 @@
       return;
     }
     const purpose = purposeOf(run.args);
-    const base = 'tool result: ' + (run.name || '') +
-                 (purpose ? ' — ' + purpose
-                          : (run.args ? ' ' + argsSnippet(run.args) : ''));
+    // The call row right above already shows the name and purpose, so the
+    // result row carries only what it knows: status and duration.
+    const base = '↳ ' + (run.name || '');
     let status;
     if (run.status === 'cancelled') {
       // The user stopped this run. No exit code (the process was killed), but
@@ -2956,12 +2956,12 @@
             // A replayed render_iframe result draws as the expanded iframe
             // block, exactly like the live path and /view.
             run.resultEl = iframeResultEl(run);
-            run.resultEl.querySelector('.tool-result-name').textContent = 'tool result: render_iframe' + (status ? ' · ' + status : '');
+            run.resultEl.querySelector('.tool-result-name').textContent = '↳ render_iframe' + (status ? ' · ' + status : '');
             refreshIframe(run);
           } else {
             run.resultEl = document.createElement('details');
             run.resultEl.className = 'tool-result';
-            run.resultEl.innerHTML = '<summary>tool result' + (status ? ' · ' + status : '') + toolOutputBadge(run.toolOutput) + '</summary><pre><code>' + escapeHTML(m.content).replace(/\n/g, '<br>') + '</code></pre>';
+            run.resultEl.innerHTML = '<summary>↳' + (status ? ' · ' + status : '') + toolOutputBadge(run.toolOutput) + '</summary><pre><code>' + escapeHTML(m.content).replace(/\n/g, '<br>') + '</code></pre>';
           }
           // Position the replayed result right after its owning assistant
           // message, matching /view's history layout (live placement already

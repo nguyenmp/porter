@@ -45,7 +45,7 @@
 				{{range $m.ToolCalls}}
 					{{$purpose := toolPurpose .Function.Arguments}}
 					<details class="tool-call">
-						<summary>tool call: {{.Function.Name}}{{if $purpose}} — {{$purpose}}{{else if .Function.Arguments}} {{argsSnippet .Function.Arguments}}{{end}}</summary>
+						<summary><span class="tool-step">▸</span> <span class="tool-name">{{.Function.Name}}</span>{{if $purpose}} — <span class="tool-purpose">{{$purpose}}</span>{{else if .Function.Arguments}} <span class="tool-purpose">{{argsSnippet .Function.Arguments}}</span>{{end}}</summary>
 						<pre><code>{{prettyJSON .Function.Arguments}}</code></pre>
 					</details>
 				{{end}}
@@ -68,14 +68,14 @@
 				     frame's scripts from reaching this page. */}}
 				<div class="tool-result tool-iframe"{{if $m.StartedAt}} data-started="{{$m.StartedAt}}"{{end}}{{if $m.FinishedAt}} data-finished="{{$m.FinishedAt}}"{{end}}{{if $m.Cancelled}} data-cancelled="1"{{end}}{{if $m.TimedOut}} data-timed-out="1"{{end}}>
 					<div class="tool-iframe-head">
-						<div class="tool-result-name">tool result: {{$t.Name}}{{if $purpose}} — {{$purpose}}{{end}}{{if $m.Cancelled}} · cancelled{{else if $m.TimedOut}} · timed out{{else}}{{if $m.StartedAt}} · {{dur $m.StartedAt $m.FinishedAt}}{{end}}{{end}}</div>
+						<div class="tool-result-name"><span class="tool-step">↳</span> <span class="tool-name">{{$t.Name}}</span>{{if $purpose}} — {{$purpose}}{{end}}{{if $m.Cancelled}} · cancelled{{else if $m.TimedOut}} · timed out{{else}}{{if $m.StartedAt}} · {{dur $m.StartedAt $m.FinishedAt}}{{end}}{{end}}</div>
 						<a class="tool-iframe-open" href="{{$if.Src}}" target="_blank" rel="noopener noreferrer" title="Open this page in a new browser tab">open ↗</a>
 					</div>
 					<iframe class="tool-iframe-frame" src="{{$if.Src}}" height="{{$if.Height}}" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy"></iframe>
 				</div>
 			{{else}}
 				<details class="tool-result"{{if $m.StartedAt}} data-started="{{$m.StartedAt}}"{{end}}{{if $m.FinishedAt}} data-finished="{{$m.FinishedAt}}"{{end}}{{if $m.Cancelled}} data-cancelled="1"{{end}}{{if $m.TimedOut}} data-timed-out="1"{{end}}>
-					<summary title="{{if $t.Name}}{{clock $m.StartedAt}} – {{clock $m.FinishedAt}}{{end}}">tool result: {{$t.Name}}{{if $purpose}} — {{$purpose}}{{else if $t.Arguments}} {{argsSnippet $t.Arguments}}{{end}}{{if $m.Cancelled}} · cancelled{{if $m.StartedAt}} · {{dur $m.StartedAt $m.FinishedAt}}{{end}}{{else if $m.TimedOut}} · timed out{{if $m.StartedAt}} · {{dur $m.StartedAt $m.FinishedAt}}{{end}}{{else}}{{if $code}} · {{$code}}{{end}}{{if $m.StartedAt}} · {{dur $m.StartedAt $m.FinishedAt}}{{end}}{{end}}{{if $m.ToolOutput}}{{if $m.ToolOutput.Recall}}<span class="tool-output-badge" title="read_output window served to the model; the full output stays under the source tool result">recall {{fmtBytes $m.ToolOutput.ShownBytes}}</span>{{else if $m.ToolOutput.Truncated}}<span class="tool-output-badge" title="This tool result was truncated in the model's context; the full output is shown here. Load the middle with read_output.">{{fmtBytes $m.ToolOutput.TotalBytes}} · model saw {{fmtBytes $m.ToolOutput.ShownBytes}}</span>{{end}}{{end}}</summary>
+					<summary title="{{if $t.Name}}{{clock $m.StartedAt}} – {{clock $m.FinishedAt}}{{end}}"><span class="tool-step">{{if eq $code "exit_code: 0"}}✓{{else if $code}}✗{{else}}↳{{end}}</span> <span class="tool-name">{{$t.Name}}</span>{{if $m.Cancelled}} · cancelled{{if $m.StartedAt}} · {{dur $m.StartedAt $m.FinishedAt}}{{end}}{{else if $m.TimedOut}} · timed out{{if $m.StartedAt}} · {{dur $m.StartedAt $m.FinishedAt}}{{end}}{{else}}{{if $code}} · {{$code}}{{end}}{{if $m.StartedAt}} · {{dur $m.StartedAt $m.FinishedAt}}{{end}}{{end}}{{if $m.ToolOutput}}{{if $m.ToolOutput.Recall}}<span class="tool-output-badge" title="read_output window served to the model; the full output stays under the source tool result">recall {{fmtBytes $m.ToolOutput.ShownBytes}}</span>{{else if $m.ToolOutput.Truncated}}<span class="tool-output-badge" title="This tool result was truncated in the model's context; the full output is shown here. Load the middle with read_output.">{{fmtBytes $m.ToolOutput.TotalBytes}} · model saw {{fmtBytes $m.ToolOutput.ShownBytes}}</span>{{end}}{{end}}</summary>
 					<pre><code>{{nl2br $m.Content}}</code></pre>
 				</details>
 				{{/* A picture the result carries for the model to look at
