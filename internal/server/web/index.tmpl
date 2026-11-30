@@ -1866,6 +1866,12 @@
     if (fold) updateFoldSummary(fold);
     const stretch = el.closest('.stretch');
     if (stretch) updateFoldSummary(stretch);
+    // A run that has just finished folds now: until this moment it stayed on
+    // the page, so the reader watched the command run.
+    if (run.status !== 'streaming' && run.status !== 'running') {
+      groupSteps(chat);
+      foldStretches(chat);
+    }
   }
   function appendMessage(role, html, images) {
     const div = document.createElement('div');
@@ -2233,11 +2239,12 @@
 
   // --- Folding a reply's tool run ---
   // A reply's tool run can be six rows of plumbing between the reader and the
-  // next reply, so a committed reply folds its run into one <details> that
-  // reads "4 steps · 1.2s" until the reader opens it. The calls sit inside the
+  // next reply, so a completed reply folds its run into one <details> that
+  // reads "4 tools · 1.2s" until the reader opens it. The calls sit inside the
   // message and the results come after it, so the fold moves both into one
-  // wrapper placed where the results were. Results that land later append into
-  // it (see insertToolResult), so the run grows inside the fold.
+  // wrapper placed where the results were. A run that is still working stays
+  // on the page, so the reader can watch the command; it folds once its last
+  // result lands (stampToolRun re-runs this fold).
   const STEPS_CHROME = ['tool-call', 'tool-result', 'tool-images', 'msg-meta'];
   function groupSteps(root) {
     const scope = root || chat;
@@ -2249,21 +2256,40 @@
       // .msg-content, where redrawMarkdown owns its position.
       const calls = Array.prototype.slice.call(msg.querySelectorAll(':scope > .tool-call'));
       if (!calls.length) continue;
+      // Gather the rows the fold would swallow, then wait while any run still
+      // has work left.
+      const chrome = [];
+      for (let sib = msg.nextElementSibling; sib && STEPS_CHROME.some(function(k) { return sib.classList.contains(k); }); sib = sib.nextElementSibling) {
+        chrome.push(sib);
+      }
+      if (runStillWorking(calls, chrome)) continue;
       const fold = document.createElement('details');
       fold.className = 'steps';
       fold.innerHTML = '<summary></summary>';
       msg.after(fold);
       calls.forEach(function(c) { fold.appendChild(c); });
-      let sib = fold.nextElementSibling;
-      while (sib && STEPS_CHROME.some(function(k) { return sib.classList.contains(k); })) {
-        const move = sib;
-        sib = sib.nextElementSibling;
-        fold.appendChild(move);
-      }
+      chrome.forEach(function(n) { fold.appendChild(n); });
       updateFoldSummary(fold);
     }
   }
 
+  // runStillWorking reports whether a run has work left: a result whose clock
+  // has started but not finished, or a call whose result has not landed yet.
+  // A fold waits for these, so a running command never disappears into it.
+  function runStillWorking(calls, chrome) {
+    const results = chrome.filter(function(n) { return n.classList.contains('tool-result'); });
+    if (results.some(function(r) { return r.dataset.started && !r.dataset.finished; })) return true;
+    return results.length < calls.length;
+  }
+
+  // isWorkingRow reports whether an element holds a tool result that has not
+  // finished yet, so the stretch fold leaves it on the page.
+  function isWorkingRow(el) {
+    const rows = el.classList.contains('tool-result') ? [el] : el.querySelectorAll('.tool-result');
+    return Array.prototype.some.call(rows, function(r) {
+      return r.dataset.started && !r.dataset.finished;
+    });
+  }
   // --- Folding a stretch of a turn ---
   // A turn interleaves reasoning, tool runs and replies. A stretch with no
   // reply text in it is plumbing, so it folds as a whole: the reasoning and
@@ -2304,8 +2330,10 @@
       updateFoldSummary(wrap);
     };
     for (const el of kids) {
-      // The live block stays flat: the reader is watching it.
+      // The live block stays flat: the reader is watching it. So does a
+      // command that is still running, which folds once it finishes.
       if (el === currentAssistant || el === currentReasoning) break;
+      if (isWorkingRow(el)) break;
       if (el.classList.contains('stretch') ||
           el.classList.contains('steps') ||
           el.classList.contains('reasoning') ||
@@ -2416,19 +2444,22 @@
   // — so results render in completion order right under the call, matching the
   // /view history layout. Falls back to appending at the chat root only if no
   // owner is found (e.g. a replay with no live assistant copy).
-  function insertToolResult(el) {
+  function insertToolResult(el, run) {
     const owner = findToolOwner();
     if (!owner) { chat.appendChild(el); return; }
+    // A run that is still working stays outside any fold, so the reader can
+    // watch it; groupSteps folds the finished run as a whole.
+    const live = run && run.status !== 'done' && run.status !== 'cancelled' && run.status !== 'timed out';
     // A folded run takes new results into its <details>, and the folded line
     // counts them as they land.
     const fold = owner.nextElementSibling;
-    if (fold && fold.classList.contains('steps')) {
+    if (!live && fold && fold.classList.contains('steps')) {
       fold.appendChild(el);
       updateFoldSummary(fold);
       return;
     }
     const host = owner.parentElement;
-    if (host && host.classList.contains('stretch')) {
+    if (!live && host && host.classList.contains('stretch')) {
       host.appendChild(el);
       updateFoldSummary(host);
       return;
@@ -2472,7 +2503,7 @@
           cancelRun(run);
         });
       }
-      insertToolResult(run.resultEl);
+      insertToolResult(run.resultEl, run);
     }
     return run.resultEl;
   }
@@ -3016,7 +3047,7 @@
           // Position the replayed result right after its owning assistant
           // message, matching /view's history layout (live placement already
           // does this via insertToolResult).
-          insertToolResult(run.resultEl);
+          insertToolResult(run.resultEl, run);
           renderToolImages(run);
           stampToolRun(run);
         }
