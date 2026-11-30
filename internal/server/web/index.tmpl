@@ -3392,11 +3392,16 @@
     attachBtn.title = 'Attach an image (up to ' + humanBytes(MAX_UPLOAD_BYTES) + '; bigger PNGs and JPEGs are shrunk to fit)';
     attachBtn.addEventListener('click', function() { imageInput.click(); });
   }
-  // Paste a screenshot straight into the composer. A text paste is left alone,
-  // so the browser inserts it normally.
+  // A paste carries more than one flavor. A screenshot comes as a file, and
+  // attaches to the message. A copy from a web page or a document comes as both
+  // text/html and text/plain, and the plain flavor keeps the words but drops
+  // the structure: a table flattens and a link loses its address. So a text
+  // paste into the composer is converted from its HTML, and a paste anywhere
+  // else is left to the browser.
   document.addEventListener('paste', function(evt) {
-    if (!imageInput) return;
-    const items = (evt.clipboardData && evt.clipboardData.items) || [];
+    const cd = evt.clipboardData;
+    if (!cd) return;
+    const items = cd.items || [];
     const files = [];
     for (const item of items) {
       if (item.kind === 'file' && item.type.indexOf('image/') === 0) {
@@ -3404,10 +3409,186 @@
         if (f) files.push(f);
       }
     }
-    if (!files.length) return;
+    if (files.length && imageInput) {
+      evt.preventDefault();
+      addFiles(files);
+      return;
+    }
+    if (!input || evt.target !== input || !cd.getData) return;
+    const htmlText = cd.getData('text/html');
+    // A very large paste converts slowly, and the plain flavor is good enough
+    // for it.
+    if (!htmlText || htmlText.length > 400000) return;
+    const md = htmlToMarkdown(htmlText);
+    // Nothing to convert (one styled line, or no block element at all): let
+    // the browser insert the plain text.
+    if (!md) return;
     evt.preventDefault();
-    addFiles(files);
+    insertIntoComposer(md);
   });
+
+  // insertIntoComposer puts text where the cursor is, and keeps the insert
+  // undoable: execCommand leaves a native undo step, so a conversion the reader
+  // does not want is one undo away. setRangeText is the fallback for a browser
+  // that refuses execCommand.
+  function insertIntoComposer(text) {
+    input.focus();
+    const before = input.value;
+    let done = false;
+    try {
+      done = !!(document.execCommand && document.execCommand('insertText', false, text));
+    } catch (e) {
+      done = false;
+    }
+    if (!done || input.value === before) {
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      input.setRangeText(text, start, end, 'end');
+    }
+    growComposer();
+  }
+
+  // --- Pasted HTML to markdown ---
+  // Only the tags below are converted. Everything else keeps its text, so an
+  // unknown element never makes the paste worse than the plain flavor would.
+  const SKIP_TAGS = { script: 1, style: 1, noscript: 1, head: 1, title: 1, meta: 1, link: 1 };
+  const BLOCK_TAGS = 'p, div, section, article, header, footer, main, aside, h1, h2, h3, h4, h5, h6, ul, ol, table, blockquote, pre, hr';
+
+  // htmlToMarkdown returns markdown for htmlText, or an empty string when the
+  // HTML holds no block element. A block element is the sign of copied content
+  // rather than a styled word.
+  function htmlToMarkdown(htmlText) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = htmlText;
+    if (!tpl.content.querySelector(BLOCK_TAGS)) return '';
+    return markdownBlocks(tpl.content).replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  // markdownBlocks converts a node's children, one block at a time.
+  function markdownBlocks(parent) {
+    let out = '';
+    for (const n of parent.childNodes) out += markdownBlock(n);
+    return out;
+  }
+
+  function markdownBlock(n) {
+    if (n.nodeType === 3) return n.nodeValue.replace(/\s+/g, ' ');
+    if (n.nodeType !== 1) return '';
+    const tag = n.tagName.toLowerCase();
+    if (SKIP_TAGS[tag]) return '';
+    if (tag === 'ul' || tag === 'ol') return listMarkdown(n, 0) + '\n';
+    if (/^h[1-6]$/.test(tag)) {
+      const text = inlineChildren(n).replace(/\s+/g, ' ').trim();
+      return text ? '#'.repeat(Number(tag[1])) + ' ' + text + '\n\n' : '';
+    }
+    if (tag === 'blockquote') {
+      const text = markdownBlocks(n).trim();
+      return text ? text.replace(/^/gm, '> ') + '\n\n' : '';
+    }
+    if (tag === 'pre') return fenceMarkdown(n.textContent);
+    if (tag === 'table') return tableMarkdown(n);
+    if (tag === 'hr') return '---\n\n';
+    if (tag === 'br') return '\n';
+    // A paragraph, or any other leaf, keeps its inline text and ends the line.
+    if (tag === 'p' || !(n.querySelector && n.querySelector(BLOCK_TAGS))) {
+      const text = inlineChildren(n).trim();
+      return text ? text + '\n\n' : '';
+    }
+    // A container such as a div holds blocks, so convert it as one.
+    const text = markdownBlocks(n).trim();
+    return text ? text + '\n\n' : '';
+  }
+
+  // inlineMarkdown converts the tags that mark up a run of text. Whitespace in
+  // a text node collapses, the way a browser shows it.
+  function inlineMarkdown(n) {
+    if (n.nodeType === 3) return n.nodeValue.replace(/\s+/g, ' ');
+    if (n.nodeType !== 1) return '';
+    const tag = n.tagName.toLowerCase();
+    if (SKIP_TAGS[tag]) return '';
+    const inner = inlineChildren(n);
+    if (tag === 'br') return '\n';
+    if (tag === 'strong' || tag === 'b') return inner.trim() ? '**' + inner.trim() + '**' : '';
+    if (tag === 'em' || tag === 'i') return inner.trim() ? '*' + inner.trim() + '*' : '';
+    if (tag === 'code') return '\u0060' + n.textContent + '\u0060';
+    if (tag === 'a') return linkMarkdown(n, inner);
+    if (tag === 'img') return '![' + (n.getAttribute('alt') || '') + '](' + (n.getAttribute('src') || '') + ')';
+    return inner;
+  }
+
+  function inlineChildren(n) {
+    let out = '';
+    for (const c of n.childNodes) out += inlineMarkdown(c);
+    return out;
+  }
+
+  // linkMarkdown keeps the address, and the words when there are any. A
+  // javascript: address is dropped, so a paste cannot carry one in.
+  function linkMarkdown(n, inner) {
+    const href = n.getAttribute('href') || '';
+    if (!href || /^\s*javascript:/i.test(href)) return inner;
+    const text = inner.trim() || href;
+    return '[' + text + '](' + href + ')';
+  }
+
+  // listMarkdown converts ul and ol, one level of nesting deep. A nested list
+  // sits under its item, indented two spaces.
+  function listMarkdown(list, depth) {
+    const ordered = list.tagName.toLowerCase() === 'ol';
+    const pad = '  '.repeat(depth);
+    let out = '';
+    let index = 1;
+    for (const li of list.children) {
+      if (li.tagName.toLowerCase() !== 'li') continue;
+      const marker = ordered ? (index++) + '. ' : '- ';
+      out += pad + marker + itemText(li) + '\n';
+      for (const c of li.children) {
+        const t = c.tagName.toLowerCase();
+        if (t === 'ul' || t === 'ol') out += listMarkdown(c, depth + 1);
+      }
+    }
+    return out;
+  }
+
+  // itemText is the item's own text, without the nested list under it.
+  function itemText(li) {
+    let out = '';
+    for (const c of li.childNodes) {
+      const t = c.nodeType === 1 ? c.tagName.toLowerCase() : '';
+      if (t === 'ul' || t === 'ol') continue;
+      out += inlineMarkdown(c);
+    }
+    return out.replace(/\s+/g, ' ').trim();
+  }
+
+  // tableMarkdown uses the first row as the header, which is how a copied
+  // table almost always reads. A pipe in a cell is escaped so the cell keeps
+  // its shape.
+  function tableMarkdown(table) {
+    const rows = [];
+    for (const tr of table.querySelectorAll('tr')) {
+      const cells = [];
+      for (const cell of tr.children) cells.push(inlineChildren(cell).replace(/\s+/g, ' ').replace(/\|/g, '\\|').trim());
+      if (cells.length) rows.push(cells);
+    }
+    if (!rows.length) return '';
+    const width = Math.max.apply(null, rows.map(function(r) { return r.length; }));
+    for (const r of rows) while (r.length < width) r.push('');
+    let out = '| ' + rows[0].join(' | ') + ' |\n|' + ' --- |'.repeat(width) + '\n';
+    for (const r of rows.slice(1)) out += '| ' + r.join(' | ') + ' |\n';
+    return out + '\n';
+  }
+
+  // fenceMarkdown wraps code in a fence longer than any backtick run inside
+  // it, so a pasted snippet that holds backticks keeps its shape.
+  function fenceMarkdown(text) {
+    const body = text.replace(/\s+$/, '');
+    if (!body) return '';
+    const runs = body.match(/\u0060{3,}/g) || [];
+    const ticks = runs.reduce(function(longest, run) { return Math.max(longest, run.length); }, 2) + 1;
+    const fence = '\u0060'.repeat(ticks);
+    return fence + '\n' + body + '\n' + fence + '\n\n';
+  }
 
   // sendFailure words a refused send. The server's own message comes first: it
   // says which file was too big or why the message was refused. When there is
