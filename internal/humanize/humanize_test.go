@@ -285,6 +285,35 @@ func TestLoopRuleInRulesBody(t *testing.T) {
 	}
 }
 
+// TestViolationsFirstRuleInRulesBody checks each pass finds its violations
+// before it fixes them. A writer who fixes as it reads stops looking for what
+// the next rule would catch, and the item it meant to come back to is the one
+// that slips through. The rule lives in the shared body so the skill and the
+// background pass both carry it. Only the fix is written: the fault costs words
+// the reader never sees, so the skill says the scorecard holds what changed.
+func TestViolationsFirstRuleInRulesBody(t *testing.T) {
+	const rule = "Run every pass in two steps: find, then fix"
+	if !strings.Contains(plainRules, rule) {
+		t.Fatalf("plain_rules.md is missing the find-then-fix rule:\n%s", plainRules)
+	}
+	for name, prompt := range map[string]string{"Prompt": Prompt()} {
+		if !strings.Contains(prompt, rule) {
+			t.Errorf("%s does not carry the find-then-fix rule", name)
+		}
+	}
+	if !strings.Contains(Prompt(), "The scorecard records the fixes, not the faults") {
+		t.Errorf("skill does not say only the fixes are written:\n%s", Prompt())
+	}
+	for name, text := range map[string]string{
+		"plain_rules.md": plainRules,
+		"skill":          Prompt(),
+	} {
+		if strings.Contains(text, "write each violation") || strings.Contains(text, "write the list") {
+			t.Errorf("%s still asks the writer to write the violations down", name)
+		}
+	}
+}
+
 // TestBrevityRuleInRulesBody checks the brevity tiebreaker — prefer fewer
 // words unless more words add clarity — lives in the shared rule body
 // (plain_rules.md), so the skill and the background pass both carry it from one

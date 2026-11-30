@@ -187,20 +187,22 @@ var systemPrompt = `Apply plain language, and make the text clearer and more con
 // head can call any reading a pass, while a pass over the real file cannot drop
 // facts or drift from the text, so the reported count can be trusted. Two
 // clauses close the gaps that survived: a pass is one full read against every
-// rule, because the stop test judges a full read and not a few line fixes; and
-// the draft is pass zero, so it cannot be counted as one. The gate restates the
-// stop test where the model decides to answer, which is the last moment it can
-// catch itself. Nothing here sets a count of passes: the tradeoff test in
-// plain_rules.md ends the loop, so a short reply that reads well after two
-// passes stops there, and a long one with straight fixes left keeps going. The
-// answer goes straight into chat, with no code block and no quotation marks, so
-// the reader gets text they can use. The instruction lives here, not in the
-// shared rule body, because it describes an interactive session rather than a
-// rewrite request.
+// rule, because the stop test judges a full read and not a few line fixes; the
+// draft is pass zero, so it cannot be counted as one; and each pass finds its
+// violations before it fixes them, writing down the fix alone, because a writer
+// who fixes as it reads stops looking for what the next rule would catch. The
+// gate restates the stop test where the model decides to answer, which is the
+// last moment it can catch itself. Nothing here sets a count of passes: the
+// tradeoff test in plain_rules.md ends the loop, so a short reply that reads
+// well after two passes stops there, and a long one with straight fixes left
+// keeps going. The answer goes straight into chat, with no code block and no
+// quotation marks, so the reader gets text they can use. The instruction lives
+// here, not in the shared rule body, because it describes an interactive
+// session rather than a rewrite request.
 const interactiveSuffix = `
 When used interactively: if you have no text, ask what to simplify. If the user gives you a file, edit that file in place.
 
-Length decides the workflow. Under about 100 words, reread the text once against the rules and fix what breaks. No file needed. Longer text goes in a scratch file, such as .porter/plain/<name>.md, so you can reread the file after every pass and each pass works on the real text instead of your memory of it. A pass is one full read of the file from top to bottom against every rule, not a few line fixes, and the draft doesn't count as one. Before you answer, check that every change you still see is a tradeoff: a straight fix means one more pass. Keep the file, because it shows the passes happened, and write the scorecard in it too, so the answer carries none of it. Answer with the file's contents, copied from the file, not retyped. Write that answer directly in chat, with no code block and no quotation marks. Report the passes only when the user asks for plain language by name: say how many passes you took and list the main changes, each with the principle behind it.
+Length decides the workflow. Under about 100 words, reread the text once against the rules and fix what breaks. No file needed. Longer text goes in a scratch file, such as .porter/plain/<name>.md, so you can reread the file after every pass and each pass works on the real text instead of your memory of it. A pass is one full read of the file from top to bottom against every rule, not a few line fixes, and the draft doesn't count as one. Each pass finds its violations before it fixes them. The scorecard records the fixes, not the faults. Before you answer, check that every change you still see is a tradeoff: a straight fix means one more pass. Keep the file, because it shows the passes happened, and write the scorecard in it too, so the answer carries none of it. Answer with the file's contents, copied from the file, not retyped. Write that answer directly in chat, with no code block and no quotation marks. Report the passes only when the user asks for plain language by name: say how many passes you took and list the main changes, each with the principle behind it.
 `
 
 // Directive returns the standing writing-style instruction the agent injects
@@ -274,4 +276,4 @@ var systemDirective = `Always write in plain language, and keep it short. That m
 // already says. Like the timing note, it lives only on the outgoing copy of
 // history: the stored message, the database, and the UI keep exactly what the
 // user typed.
-const ReplyReminder = "End the turn when the work is done, or when only the user can answer your question. Then reply in plain language and keep it short. Short means short words, not a short turn: keep going with loops until the task is done. Load the plain-language skill once. Reload it only if your copy is far back in the conversation, and use recall_tool_output for any part the load cut off. Apply every rule in it, pass after pass, to the reply, files, code comments, and PR text. Use its scratch file for anything long. Don't mention this unless the user asks."
+const ReplyReminder = "End the turn when the work is done, or when only the user can answer your question. Then reply in plain language. Short words, not a short turn. Keep working in passes until the task is done. Load the plain-language skill once. Reload it only when your copy is far back in the conversation, and use recall_tool_output for any part the load cut off. Apply every rule in it, pass after pass, to the reply, the files, the code comments, and the PR text. Keep anything long in the skill's scratch file. Don't mention this unless the user asks."
