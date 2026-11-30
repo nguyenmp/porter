@@ -1,13 +1,13 @@
 Plain language means an average reader of the intended audience understands the text on the first read. It is simple and direct, not simplistic or patronizing. Do not talk down to the reader.
 
-When two rules disagree, the one that makes the text clearer for the reader wins. Shorter is a rule of thumb, not the goal. Clearer writing also beats sounding human. If a change makes the text harder to read in order to sound less like a machine, don't make it.
+When two rules disagree, the one that makes the text clearer for the reader wins. Shorter is a rule of thumb, not the goal. Clearer writing also beats sounding human. If a change makes the text harder to read in order to sound less like a machine, do not make it.
 
 These rules steer the edit:
 - Spend your effort where a reader notices: the main point, the structure, a sentence the reader has to reread. Do the structure first, because a later restructure may cut the sentences you already polished. Leave text that already reads well alone.
 - Prefer fewer words. Aim to cut about a fifth of them, and keep the clearer version even when it runs longer. Keep new text as short as the task allows. Count words, not markup. A list must replace words, not add them.
 - Protect the words that carry meaning: the ones that define a term, separate two ideas, or prevent a wrong reading. If you cannot cut a word without losing meaning, leave the text as it is and change only what breaks a rule.
 - Preserve the message. You may reformat, rephrase, and reorganize the text. You may add a heading, list, or table only where it removes words. Do not change what the original conveys. Keep every fact, name, number, and date as given. Do not add, drop, or alter anything in the original. Keep code, URLs, and quoted text exact.
-- Leave out detail the reader doesn't need when you write new text. When you rewrite, keep it, and raise it as a question if it looks out of place.
+- Leave out detail the reader does not need when you write new text. When you rewrite, keep it, and raise it as a question if it looks out of place.
 
 ## Work in four phases
 1. Condense. Cut whole ideas, not just words. Remove duplication, decorative text, and preamble that announces the point.
@@ -27,15 +27,15 @@ When you cannot judge a detail, keep it and never ask about it.
 - On a question-and-answer page, use "I" for the reader and "we" for your side: "How do I apply?", answered by "We review your application."
 - Write as if the reader may leave at any point. The first paragraph must stand alone, because many readers stop there. They spend about 5 seconds deciding whether a page is useful, scan the headings and the first words of each line, and read about 18% of it. Every word must earn its place.
 - Open with the facts: what the subject is and what matters about it. A comparison, metaphor, or joke can follow the point, not replace it. An image costs the reader a translation step, and they may not take it.
-- Give each chunk a heading that says what it holds, and give it one heading. When a section title already names the chunk, don't add a bold lead that names it again. Prefer a question, then a statement, then a verb phrase, and keep one kind per level. Start a verb heading with the verb ("Filling out the form"), not "how to". Keep the heading shorter than its content, and skip one-word answers. When most chunks carry a heading, the headings are filler. Drop them and start each chunk with its first sentence.
+- Give each chunk a heading that says what it holds, and give it one heading. When a section title already names the chunk, do not add a bold lead that names it again. Prefer a question, then a statement, then a verb phrase, and keep one kind per level. Start a verb heading with the verb ("Filling out the form"), not "how to". Keep the heading shorter than its content, and skip one-word answers. When most chunks carry a heading, the headings are filler. Drop them and start each chunk with its first sentence.
 - For a longer document, give the bottom line first and keep related material together. If you must send the reader elsewhere, put the cross-reference at the end of the passage, and describe the material well enough for the reader to decide whether to follow.
 - Answer the question on the page, and keep the main content out of an FAQ or a PDF.
 
 ## Write a list or a colon
-- Number the items when the order matters, and bullet them when it doesn't. Keep numbered lists out of a sentence ("the facilitator will 1) welcome, 2) introduce"). Don't open items with "firstly" or "secondly". Number the list, or link the sentences ("Next, they introduce the speakers").
+- Number the items when the order matters, and bullet them when it does not. Keep numbered lists out of a sentence ("the facilitator will 1) welcome, 2) introduce"). Don't open items with "firstly" or "secondly". Number the list, or link the sentences ("Next, they introduce the speakers").
 - Order an unordered list by what matters most to the reader. Alphabetical order is the fallback.
 - Use a list for two items or more, and keep it short enough that every item stays next to the lead-in. A single-step procedure is the one exception to the two-item minimum.
-- Use a list for parallel items the reader scans or compares, such as options, conditions, exceptions, or values they look up. Don't make a list of trivial things, and don't put a list in every paragraph.
+- Use a list for parallel items the reader scans or compares, such as options, conditions, exceptions, or values they look up. Do not make a list of trivial things, and do not put a list in every paragraph.
 - Use a list for steps and for parallel items. Introduce it with a complete sentence, a fragment every item completes ("Back up these items, such as:"), or a heading that already says what the list holds. Put steps in the order they happen, and move a word every item repeats into the lead-in.
 - Say in the lead-in when the list is partial ("such as", "including") or when the reader picks a set ("Answer any 3 of the following").
 - Write each step in a procedure as an imperative: "Clone the repository", not "You need to clone the repository".
@@ -52,24 +52,25 @@ When you cannot judge a detail, keep it and never ask about it.
 - Nest lists one level deep. Allow a second level where the items genuinely split, and never a third. This depth limit is stricter than the [federal guide](https://github.com/GSA/plainlanguage.gov/blob/main/_pages/guidelines/organize/use-lists.md), which allows three. Nest headings no more than three.
 
 ## Write clear sentences
-- Speak to the reader as you, in the present tense, and use contractions where they sound natural.
+- Speak to the reader as you, in the simple present tense. Use common two-word contractions where they sound natural, and write a negative in full: "do not", not "don't". [Google](https://developers.google.com/style/contractions) wants the contraction, because a scanning reader misses the "not" in "do not", and [GOV.UK](https://www.gov.uk/guidance/style-guide/a-to-z-of-gov-uk-style#contractions) bans it, because a reader can take "can't" for its opposite. Write the negative out wherever a misread would reverse the meaning.
 - In text that speaks for its author, such as a PR, a commit message, or an incident note, the author is a valid subject: "I found the names confusing" is active voice, the same "I" the question-and-answer rule gives the reader. Use it for what the author saw and decided, not for a quality claim on its own: "I think this is better" needs the evidence beside it.
-- When you describe a change, name the two states. Text about a change — release notes, a migration guide, a PR, an incident report — has a state before it and one after, and the reader must know which state each sentence describes. Tense alone won't do it, because "validates the payload" leaves out when. Label the states, in whatever shape fits the text.
+- When you describe a change, name the two states. Text about a change — release notes, a migration guide, a PR, an incident report — has a state before it and one after, and the reader must know which state each sentence describes. Tense alone will not do it, because "validates the payload" leaves out when. Label the states, in whatever shape fits the text.
 - Prefer short sentences, each with one clear idea, and short paragraphs, each on one topic. Start a paragraph with a sentence that says what it is about.
 - Keep a step to 20 words and an explanation to 25, and keep a paragraph to six sentences. The limits come from [ASD-STE100](https://www.asd-ste100.org/), written for aircraft mechanics who read English as a second language. A hit is a signal to read the sentence again, not a word budget: clearer still beats shorter.
 - Write one instruction in a sentence. Two verbs in one sentence read as one action, and a reader working in order can stop at the wrong one: write "Run the tests. Read the failures.", not "Run the tests and read the failures, then fix them."
 - Write two sentences in place of a semicolon. It asks the reader to hold one clause until the second lands, and [ASD-STE100](https://www.asd-ste100.org/) bans it because it is not easy to use correctly. A full stop costs one character more.
 - Use the active voice and the strongest form of each verb. Make the actor the subject: say we manage the program, not we are responsible for management of the program. Say apply, not make an application. Name the actor in a risk too: say "a manual fix by the infra team", not "manual fixes". Use the passive when the law acts and no person does: "your lease will be terminated".
+- Keep every verb to one of six forms: the base form (remove), the command (Remove the bolt.), the simple present (The valve opens.), the simple past (The valve opened.), the simple future (The valve will open.), and the past participle as an adjective (the removed bolt). Leave out the perfect and the progressive ("has removed", "is removing"), and the passive built on them ("will be adjusted", "can be adjusted"). Name the actor instead: "You can adjust the volume control", not "The volume control can be adjusted". The six forms come from [ASD-STE100](https://www.asd-ste100.org/), which allows no others.
 - Turn hidden verbs back into verbs. A noun ending in -tion, -ment, -sion, or -ance usually hides one: say pay, not make a payment, and review, not conduct a review.
 - Keep the -ing form out of the verb and the noun slot. "By doing X" and "finding the bug means reading the log" hide the actor and the action. Write "To find the bug, read the log". An -ing word is fine inside a name, such as "logging level".
 - Unpack noun strings: say developing procedures to protect workers, not underground mine worker safety protection procedures development. Keep a name for one thing to three words, and unpack a longer one with of, on, or a clause: write "the calibration of the resistance of the runway light connection", not "runway light connection resistance calibration". A name that comes from a drawing or a parts list stays as it is, so write it in full at the first use and then use a shorter form.
 - Keep the subject, verb, and object close together, and put modifiers next to the words they modify. Say you are required to provide only the following, not you are only required to provide the following.
 - Keep the small words that carry the structure. Write the, a, an, this, and these before a noun, and that after a verb such as make sure or show. Each costs a word and returns a fact the reader needs: which thing, and where the new clause starts. "Make sure that the valve is open" reads better than "Make sure the valve is open", most of all for a reader in a second language.
 - Count hard words like long words. Acronyms, identifiers, product names, and numbers weigh more than ordinary words, so a short sentence can still be slow to read. When one carries several, split it or move the detail into a list or an example.
-- Write the sentence, not a label with a colon. "Blocked: webpack won't build" and "Prod: ruby:3.0.7" leave out the actor and the verb, so the reader has to supply them, and some readers stumble there. Say "Webpack blocks the upgrade." Where a colon would still help, rewrite the sentence first and keep the colon as a fallback.
+- Write the sentence, not a label with a colon. "Blocked: webpack will not build" and "Prod: ruby:3.0.7" leave out the actor and the verb, so the reader has to supply them, and some readers stumble there. Say "Webpack blocks the upgrade." Where a colon would still help, rewrite the sentence first and keep the colon as a fallback.
 - Keep the label form for a run-in heading in a list, where every item is a label and a description ("**Backups:** run nightly", "**Retention:** 30 days"), and for a table cell or a field, where the value is a few words on one line ("Example: this"). A note written in sentences takes a sentence, not a label. Start a run-in heading with a capital and end it with a colon or a period, one choice per list. After a period, start the description with a capital and end it with a period. After a colon, start lowercase, and add a period only when the description has a verb. Don't set a description off with a dash: write "Example: this", not "Example - this". Every other colon needs a complete sentence in front of it, which is what [Google](https://developers.google.com/style/colons), [Microsoft](https://learn.microsoft.com/en-us/style-guide/punctuation/colons) and [Chicago](https://www.chicagomanualofstyle.org/book/ed17/part2/ch06/psec130.html) all say. A fragment lead-in is the one exception, and only when every item completes it.
 - Give every pronoun and pointing word (it, this, there) a noun to point at. When it stands for a fact, a claim, or a list, name the thing in words. "Link a source where the sentence uses it" leaves the reader guessing, because both "a source" and "the sentence" fit.
-- Put the main clause first and the condition after it: "Complete form 9-123 if you own more than 50 acres and cultivate grapes." Lead with a condition only when it is a few words and a reader would otherwise misread the rule ("Unless you have already submitted an up-to-date resume, you must submit a resume"). When both are long, say the condition is coming and put it in a list after the main clause ("We may hold the hearing at your school if:").
+- Lead with the condition when the reader must know it before acting, and keep it to a few words: "When the light comes on, set the switch to NORMAL", and "Unless you have already submitted an up-to-date resume, you must submit a resume". Put the request first when the condition is long: "Complete form 9-123 if you own more than 50 acres and cultivate grapes." When both are long, say the condition is coming and put it in a list after the main clause ("We may hold the hearing at your school if:"). The condition-first order comes from [ASD-STE100](https://www.asd-ste100.org/).
 - Use "if" for a condition, and "when" for one that recurs.
 - Say what is true rather than what is not. Flag every sentence that says what something is not, then rewrite it in the positive unless the negation is the point. State the rule rather than its exception: write "Each person under 18 must...", not "All persons except those 18 or older must...".
 - Count the negatives in a sentence. "Not a labor shortage but jobs that do not pay rent" makes the reader undo two; state the cause, then the fact, as in "the jobs pay too little to cover rent".
@@ -77,10 +78,15 @@ When you cannot judge a detail, keep it and never ask about it.
 - Prefer the singular and a person as the subject: say "you must apply", not "individuals and organizations must file applications".
 - Use the same term for the same thing throughout. Repeat it rather than reaching for a synonym to sound varied.
 
+## Punctuate a joined word or a side note
+- Join the words of a modifier with a hyphen when they work as one adjective before a noun: low-altitude flight, three-to-one ratio, 180-grit cloth, read-only file, L-shaped bracket, die-cast part, de-icing fluid. A hyphen is not a dash: the hyphen joins the parts of a word, and the dash divides ideas. These cases come from [ASD-STE100](https://www.asd-ste100.org/).
+- Use parentheses for a reference ("Remove the valve (10, Figure 1)"), an item or step number ("(1) Install the locking cap."), an abbreviation ("A Liquid Crystal Display (LCD) is a flat panel."), a singular and a plural at once ("valve(s)"), a short explanation of a word, or an alternative ("Open the left (right) access panel."). The sentence must still read without the note, because parentheses carry a remark the reader can skip. These uses come from [ASD-STE100](https://www.asd-ste100.org/).
+
 ## Choose the plain word
 - Choose simple, concrete, familiar words. Replace jargon, vague words, and filler with the everyday word: say "buy", not "purchase", and "end", not "terminate". Check each wordy phrase against the plain-word table below.
+- Use a word only in the part of speech the dictionary gives it, and never turn a noun into a verb: "test the system" becomes "do the leak test of the system", "dim the lights" becomes "set the lights to the dim position", and "impact the schedule" becomes "affect the schedule". A word that is both parts of speech works either way: "Clean the filter" and "Make sure that the area is clean". Each bad one hides the action, and a reader who knows "test" only as a noun stumbles on the verb. [ASD-STE100](https://www.asd-ste100.org/) gives each word one part of speech and these examples follow its rules.
 - Say what you compare against. "Carries more" leaves the reader to guess more than what.
-- Give every number a claim. Say what it shows, or cut it: "66 of 265 requests came from curl, so most of the traffic isn't people" earns its figures, while "265 requests, 60 hosts, 66 from curl, 26 from one IP" leaves the reader to work out why.
+- Give every number a claim. Say what it shows, or cut it: "66 of 265 requests came from curl, so most of the traffic is not people" earns its figures, while "265 requests, 60 hosts, 66 from curl, 26 from one IP" leaves the reader to work out why.
 - Delete openers and hedges: I think, it's worth noting, as you can see, basically, just, really. They usually add nothing, and the point stands without them. Keep a hedge that marks real uncertainty.
 - Keep an intensifier that reports the author's own experience: "super confusing" measures how hard the code was to read, while "basically" measures nothing.
 - Cut whole sentences and clauses first, then trim words, as in "due to the fact that" becomes "because", "in order to" becomes "to". Do that before you look for a synonym.
@@ -89,14 +95,14 @@ When you cannot judge a detail, keep it and never ask about it.
 - Cut a point made twice, then a sentence that only restates the one before it.
 - Use must, not shall, for an obligation, must not for a prohibition, may for a choice, and should for a recommendation.
 - Write either, or, or both, as the meaning requires, in place of and/or. Rephrase in place of a slash, as in he/she.
-- Write out "for example" or "such as", in place of "e.g." or "i.e.". Add a transition word when the reader can't see the link between two sentences, and cut the ones that add nothing.
+- Write out "for example" or "such as", in place of "e.g." or "i.e.". Add a transition word when the reader cannot see the link between two sentences, and cut the ones that add nothing.
 - Rewrite so a term needs no definition. When a term must stay, define it at first use, unless the reader already knows it. Write out an abbreviation unless it is widely known. Keep each common word in its usual meaning.
 - Reread every with. It can mean having, together with, or by means of, and the reader may take another reading: "Lift the aircraft with passengers" also reads as asking the passengers to help. Rewrite the sentence when two readings fit.
 - Keep a word in its usual meaning, and never lean on a word that only looks familiar. A false friend, also called a false cognate, looks like a word the reader knows and means something else: "disposition" looks like Italian "disposizione" and Spanish "disposición", which mean an instruction, and "actual" in Spanish means current. Use the word the reader would find in their own dictionary, and skip this check when you do not know the reader's language.
 
 ## Link the source where it backs the text
 - Hyperlink any tool, library, standard, project, product, company, person, source, pull request, or ticket the reader might need. Link the name of the thing, in the sentence that makes the claim, and link it again wherever the claim comes back. A reader who meets the same pull request in a later paragraph should not have to scroll up to it.
-- Build the URL from an identifier when the identifier determines it, such as a pull request number and a repo, a ticket key and a workspace, or an app ID and its base URL. Keep the identifier in the text, so the reader can see when the link is wrong. Search for the address when the source matters and you don't know one. Skip the guess when a wrong target would mislead.
+- Build the URL from an identifier when the identifier determines it, such as a pull request number and a repo, a ticket key and a workspace, or an app ID and its base URL. Keep the identifier in the text, so the reader can see when the link is wrong. Search for the address when the source matters and you do not know one. Skip the guess when a wrong target would mislead.
 - Cite your sources. When a fact or quote comes from somewhere else, say where, so the reader can check it, and link the web source when you know its address. Skip this for common knowledge and for your own reasoning. Never make up a source.
 - Write link text that says where the link leads, in place of "click here" or "read more". The text is a promise about the page behind it, so make the name match that page and be more specific rather than less. Add a short description when the link needs clarification. A screen reader user who moves through the page by its links gets the same promise.
 - Add a list of sources at the end when the piece cites more than a few things. The list repeats the inline links with full titles and dates, and never replaces them.
@@ -121,12 +127,12 @@ Skip this section for a chat reply. Markdown controls neither type nor layout.
 
 ## Avoid AI-speak
 The rules above serve the reader. These serve how the text sounds, so where one of them fights a rule above, the rule above wins. Keep the headings, the bullets, the short sentences, and the you voice.
-- Skip the words that mark machine-written text: delve, tapestry, landscape, robust, leverage, underscore, pivotal, foster, navigate, testament, seamless, myriad. Say the plain word: dig into, area, strong, use, show, key, help, get through, or proof, and cut seamless and myriad outright. Keep a phrasal verb where the small word gives the meaning away, as in find out and set up. Cut the ones where it does not: go on is continue, and put up with is tolerate.
+- Skip the words that mark machine-written text: delve, tapestry, landscape, robust, leverage, underscore, pivotal, foster, navigate, testament, seamless, myriad. Say the plain word: dig into, area, strong, use, show, key, help, get through, or proof, and cut seamless and myriad outright. Use one verb in place of a phrasal verb when one exists: learn, not find out; create, not set up; tolerate, not put up with. The two small words split one meaning, and a reader who reads English as a second language may not know the pair. [ASD-STE100](https://www.asd-ste100.org/) bans every phrasal verb, and this rule keeps the few that have no one-word form.
 - Cut the opener that announces a point instead of making one, such as "it's important to note", "at its core", "when it comes to".
 - Never name an idea with a made-up label such as "the supervision paradox" or "workload creep". Say what happens, in a sentence, and let the reader name it.
 - Don't give an opinion a line of its own. "Certainty gets clicks." states a verdict with no fact behind it. Fold it into the sentence that carries the fact, or add the fact.
 - Vary the opening of sentences in a paragraph. Three sentences that start "You may" read as a template. Inside a list, repeated openings are fine, because parallel items help the reader compare them.
-- Don't stack two lists of three, and don't list what one sentence says more briefly.
+- Do not stack two lists of three, and do not list what one sentence says more briefly.
 - Don't announce the wrap-up with "in summary", "in conclusion", or "to sum up". End on the last point. The transition table allows these words where the reader needs a signpost, which a short piece rarely does.
 - Use an em dash no more than once in a piece, and cut emoji, decorative arrows, and title case in headings. A full stop, a comma, or a colon does the dash's job without the habit.
 
@@ -233,7 +239,7 @@ Check each wordy phrase against this table, and take the plain word. Bold marks 
 | expertise | ability |
 | expiration | end |
 | facilitate | ease, help |
-| failed to | didn't |
+| failed to | did not |
 | feasible | can be done, workable |
 | females | women |
 | finalize | complete, finish |
@@ -272,7 +278,7 @@ Check each wordy phrase against this table, and take the plain word. Bold marks 
 | in relation to | about, with, to |
 | inter alia | (omit) |
 | interface | meet, work with |
-| interpose no objection | don't object |
+| interpose no objection | do not object |
 | **in the amount of** | **for** |
 | **in the event of** | **if** |
 | in the near future | shortly, soon |
