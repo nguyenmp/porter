@@ -262,7 +262,6 @@ var templates = template.Must(template.New("").Funcs(template.FuncMap{
 	"fmtBytes":       fmtBytes,
 	"genMeta":        genMeta,
 	"imageURL":       imageURL,
-	"add1":           func(n int) int { return n + 1 },
 }).ParseFS(webFS, "web/*.tmpl"))
 
 // imageURL marks an attached image's location as safe to put in an <img src>.
@@ -349,10 +348,7 @@ type viewFooter struct {
 // stream does.
 type viewItem struct {
 	Message *llm.ChatMessage
-	// Seq is the message's bus seq, tagged on the rendered element so the
-	// live client can attach humanize variant tabs to the right message.
-	Seq    uint64
-	Footer *viewFooter
+	Footer  *viewFooter
 }
 
 // viewData is passed to the view fragment template. Items is the session's
@@ -365,9 +361,6 @@ type viewData struct {
 	// display spec, so the view can draw those results as expanded sandboxed
 	// iframes (the same way the live client does) instead of collapsed code.
 	Iframes map[string]iframeView
-	// Variants maps an assistant message's bus seq to its completed humanize
-	// passes, so the view renders the same variant tabs the live stream does.
-	Variants map[uint64][]db.Variant
 	// MoreBefore is the user-message seq where the next older chunk of history
 	// ends, or 0 when this chunk reaches the start of the session. The page
 	// renders it as a marker and loads that chunk when the reader scrolls up.
@@ -531,7 +524,6 @@ func (s *Server) Handler() http.Handler {
 	r.Post(api.SessionUnarchivePath, s.handleUnarchive)
 	r.Post(api.SessionSandboxPath, s.handleSandbox)
 	r.Post(api.SessionRenamePath, s.handleRename)
-	r.Post(api.SessionHumanizePath, s.handleHumanize)
 	r.Post(api.SessionExecContextPath, s.handleExecContext)
 	r.Get(api.SessionExecStatusPath, s.handleExecStatus)
 	r.Post(api.SessionExecSelectPath, s.handleExecSelect)
@@ -890,28 +882,6 @@ func (s *Server) publishUploads(sessionID string, uploads []imageUpload) ([]llm.
 		images = append(images, llm.ImagePart{Name: up.Name, URL: url})
 	}
 	return images, nil
-}
-
-// handleHumanize starts a manual plain-language pass on a committed assistant
-// message (the "+" button in the web UI). It validates the message exists and
-// is humanizable, then returns 202 — the pass runs in the background and the
-// client tracks it via variant_started / variant_ready envelopes on the bus.
-func (s *Server) handleHumanize(w http.ResponseWriter, r *http.Request) {
-	ses, ok := s.store.Get(chi.URLParam(r, "id"))
-	if !ok {
-		http.Error(w, "session not found", http.StatusNotFound)
-		return
-	}
-	seq, err := strconv.ParseUint(chi.URLParam(r, "seq"), 10, 64)
-	if err != nil {
-		http.Error(w, "invalid message seq", http.StatusBadRequest)
-		return
-	}
-	if err := ses.HumanizeMessage(seq); err != nil {
-		http.Error(w, err.Error(), http.StatusNotFound)
-		return
-	}
-	w.WriteHeader(http.StatusAccepted)
 }
 
 // handleHistory returns the session's authoritative history and seq.
@@ -1416,7 +1386,7 @@ func (s *Server) handleView(w http.ResponseWriter, r *http.Request) {
 			curTurn = m.Seq
 		}
 		cm := m.ChatMessage
-		items = append(items, viewItem{Message: &cm, Seq: m.Seq})
+		items = append(items, viewItem{Message: &cm})
 		for _, c := range m.ToolCalls {
 			tools[c.ID] = ToolRunInfo{Name: c.Function.Name, Arguments: c.Function.Arguments}
 		}
@@ -1437,10 +1407,6 @@ func (s *Server) handleView(w http.ResponseWriter, r *http.Request) {
 				}})
 			}
 		}
-	}
-	variants := make(map[uint64][]db.Variant)
-	for _, v := range ps.Variants {
-		variants[v.MessageSeq] = append(variants[v.MessageSeq], v)
 	}
 	// Render_iframe tool results draw as expanded iframes, not collapsed code:
 	// collect each committed one (its assistant-side tool call carries the
@@ -1471,7 +1437,6 @@ func (s *Server) handleView(w http.ResponseWriter, r *http.Request) {
 		Items:      items,
 		Tools:      tools,
 		Iframes:    iframes,
-		Variants:   variants,
 		MoreBefore: moreBefore,
 	})
 }

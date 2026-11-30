@@ -969,69 +969,16 @@ func TestMigratesFromV6ToV7(t *testing.T) {
 	}
 }
 
-// TestVariantRoundTrip writes humanize passes and reads them back with the
-// session, verifying the derived-data contract: variants attach to a message
-// by its bus seq, chain by index, and survive a reload in message order.
-func TestVariantRoundTrip(t *testing.T) {
-	d := openTemp(t)
-	sid, err := d.CreateSession(1)
-	if err != nil {
-		t.Fatalf("CreateSession: %v", err)
-	}
-	if err := d.AppendMessage(sid, Message{Seq: 1, ChatMessage: llm.UserMessage("hi")}); err != nil {
-		t.Fatalf("AppendMessage: %v", err)
-	}
-	if err := d.AppendMessage(sid, Message{Seq: 2, ChatMessage: llm.AssistantMessage("some long original reply", "", nil)}); err != nil {
-		t.Fatalf("AppendMessage: %v", err)
-	}
-
-	pass0 := Variant{MessageSeq: 2, Index: 0, Source: -1, Content: "the first rewrite", PromptVersion: "plain-language-v1", CreatedAt: 3}
-	pass1 := Variant{MessageSeq: 2, Index: 1, Source: 0, Content: "the second rewrite", PromptVersion: "plain-language-v1", CreatedAt: 4}
-	failed := Variant{MessageSeq: 2, Index: 2, Source: 1, Error: "provider error", PromptVersion: "plain-language-v1", CreatedAt: 5}
-	for _, v := range []Variant{pass0, pass1, failed} {
-		if err := d.AppendVariant(sid, v); err != nil {
-			t.Fatalf("AppendVariant: %v", err)
-		}
-	}
-
-	got, err := d.LoadSession(sid)
-	if err != nil {
-		t.Fatalf("LoadSession: %v", err)
-	}
-	if len(got.Variants) != 3 {
-		t.Fatalf("variants = %d, want 3", len(got.Variants))
-	}
-	for i, want := range []Variant{pass0, pass1, failed} {
-		v := got.Variants[i]
-		if v.MessageSeq != want.MessageSeq || v.Index != want.Index || v.Source != want.Source ||
-			v.Content != want.Content || v.Error != want.Error || v.PromptVersion != want.PromptVersion || v.CreatedAt != want.CreatedAt {
-			t.Errorf("variant %d = %+v, want %+v", i, v, want)
-		}
-	}
-
-	// A second session never sees another session's variants.
-	sid2, err := d.CreateSession(2)
-	if err != nil {
-		t.Fatalf("CreateSession 2: %v", err)
-	}
-	got2, err := d.LoadSession(sid2)
-	if err != nil {
-		t.Fatalf("LoadSession 2: %v", err)
-	}
-	if len(got2.Variants) != 0 {
-		t.Errorf("session 2 variants = %d, want 0", len(got2.Variants))
-	}
-}
-
-// TestMigratesFromV8ToV9 creates a v8 database and verifies Open migrates it:
-// the variants table exists, pre-existing sessions still load, and the schema
-// version advances to 9.
-func TestMigratesFromV8ToV9(t *testing.T) {
+// TestMigratesFromV9DropsVariants creates a v9 database that still has the
+// variants table and verifies Open migrates it: the table is gone (the built-in
+// humanize tabs that used it are removed), pre-existing sessions still load,
+// and the schema version advances to the current one.
+func TestMigratesFromV9DropsVariants(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "porter.db")
 
 	raw, err := sql.Open("sqlite", path)
 	if err != nil {
-		t.Fatalf("open raw v8 db: %v", err)
+		t.Fatalf("open raw v9 db: %v", err)
 	}
 	_, err = raw.Exec(`
 		CREATE TABLE sessions (
@@ -1065,36 +1012,49 @@ func TestMigratesFromV8ToV9(t *testing.T) {
 			stopped      INTEGER NOT NULL DEFAULT 0,
 			PRIMARY KEY (session_id, turn_seq, idx)
 		);
-		PRAGMA user_version=8;
+		CREATE TABLE variants (
+			session_id     INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+			message_seq    INTEGER NOT NULL,
+			idx            INTEGER NOT NULL,
+			source         INTEGER NOT NULL DEFAULT -1,
+			content        TEXT    NOT NULL DEFAULT '',
+			error          TEXT    NOT NULL DEFAULT '',
+			prompt_version TEXT    NOT NULL DEFAULT '',
+			created_at     INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (session_id, message_seq, idx)
+		);
+		PRAGMA user_version=9;
 	`)
 	if err != nil {
-		t.Fatalf("create v8 schema: %v", err)
+		t.Fatalf("create v9 schema: %v", err)
 	}
 	res, err := raw.Exec(`INSERT INTO sessions (created_at) VALUES (7)`)
 	if err != nil {
-		t.Fatalf("insert v8 session: %v", err)
+		t.Fatalf("insert v9 session: %v", err)
 	}
 	id, _ := res.LastInsertId()
+	if _, err := raw.Exec(`INSERT INTO variants (session_id, message_seq, idx, content) VALUES (?, 1, 0, 'old rewrite')`, id); err != nil {
+		t.Fatalf("insert v9 variant: %v", err)
+	}
 	if err := raw.Close(); err != nil {
 		t.Fatalf("close raw db: %v", err)
 	}
 
 	d, err := Open(path)
 	if err != nil {
-		t.Fatalf("Open after v8: %v", err)
+		t.Fatalf("Open after v9: %v", err)
 	}
 	defer d.Close()
 
-	// The migrated database accepts variant writes.
-	if err := d.AppendVariant(id, Variant{MessageSeq: 1, Index: 0, Source: -1, Content: "rewritten", PromptVersion: "plain-language-v1", CreatedAt: 8}); err != nil {
-		t.Fatalf("AppendVariant after migration: %v", err)
+	var n int
+	if err := d.db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table' AND name='variants'`).Scan(&n); err != nil {
+		t.Fatalf("look for variants table: %v", err)
 	}
-	got, err := d.LoadSession(id)
-	if err != nil {
+	if n != 0 {
+		t.Errorf("variants table survived the migration")
+	}
+	if _, err := d.LoadSession(id); err != nil {
 		t.Fatalf("LoadSession after migration: %v", err)
-	}
-	if len(got.Variants) != 1 || got.Variants[0].Content != "rewritten" {
-		t.Errorf("variants after migration = %+v, want the appended pass", got.Variants)
 	}
 
 	var v int

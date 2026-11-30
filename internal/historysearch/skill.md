@@ -41,8 +41,8 @@ messages_fts(content)
   the full-text index over messages.content. Join it back by rowid.
 ```
 
-The other tables (queries, variants, session_sandboxes, providers) are
-bookkeeping and rarely answer a question about what was said.
+The other tables (queries, session_sandboxes, providers) are bookkeeping and
+rarely answer a question about what was said.
 
 ## The query
 

@@ -1,47 +1,29 @@
-// Package humanize rewrites assistant replies in plain language, in the
-// background, so assistant text blocks get a "Humanized" variant tab in the
-// web UI without interrupting the turn. The pass is deliberately light: one
-// LLM request carrying the text plus a full transcript of the conversation
-// leading up to it (grounding for the rewrite, prefix-stable so provider
-// prompt caching makes repeat passes cheap), driven by a prompt built from the
-// plain-language rules this package embeds — a silent background step must be
-// fast, deterministic, and cheap, not a skill-loading multi-fetch ritual. The
-// same rewrite rules are also exposed as a built-in skill (BuiltinSkill /
-// Prompt): the server ships as a single binary with no skill files on disk, so
-// the skill body is compiled in (the embedded plain_rules.md) and load_skill
-// serves it from memory. A shared
-// rule base means the background pass and the loadable skill can never drift apart;
-// each mode appends only the behavior its own job needs. The standing style
-// the agent injects into every request (Directive) stays lean: instead of
-// restating the rules, it tells the model to load this skill and thoroughly
-// apply its rules to everything it writes, so replies, drafted reports, and code
-// comments are written plainly the first time and the rewrite pass is a safety
-// net rather than the only plain-language path. A one-line pointer
-// (ReplyReminder) rides on the conversation too: the model view closes with it,
-// in its own user message at the very end, so the instruction sits next to the
-// reply rather than next to a request that a long tool turn pushed far away.
-// The pointer states the aim and asks for silence; the rules stay in the skill.
-// Like the model view's timing headers, it is derived on the outgoing copy only
-// — the stored message, the database, and the UI keep exactly what the user
-// typed.
+// Package humanize holds the plain-language rules the agent writes by. It is
+// the one copy of those rules: a built-in skill the model loads on command
+// (BuiltinSkill / Prompt), a standing directive injected into every request
+// (Directive), and a pointer that closes the model view (ReplyReminder). The
+// server ships as a single binary with no skill files on disk, so the skill
+// body is compiled in (the embedded plain_rules.md) and load_skill serves it
+// from memory.
+//
+// The standing directive stays lean: instead of restating the rules, it tells
+// the model to load this skill and thoroughly apply its rules to everything it
+// writes, so replies, drafted reports, and code comments are written plainly
+// the first time. A one-line pointer (ReplyReminder) rides on the conversation
+// too: the model view closes with it, in its own user message at the very end,
+// so the instruction sits next to the reply rather than next to a request that
+// a long tool turn pushed far away. The pointer states the aim and asks for
+// silence; the rules stay in the skill. Like the model view's timing headers,
+// it is derived on the outgoing copy only — the stored message, the database,
+// and the UI keep exactly what the user typed.
 package humanize
 
 import (
-	"context"
 	_ "embed"
-	"fmt"
 	"strings"
 
 	"porter/internal/api"
-	"porter/internal/codec"
-	"porter/internal/db"
-	"porter/internal/llm"
 )
-
-// PromptVersion identifies the prompt revision that produced a variant. It is
-// stamped on every pass so the UI can explain why a tab reads the way it does,
-// and should be bumped whenever the prompt below changes.
-const PromptVersion = "plain-language-v52"
 
 // SkillName is the name the built-in plain-language skill is exposed under,
 // both in the load_skill listing and as the sentinel path (api.BuiltinPrefix +
@@ -62,35 +44,17 @@ func BuiltinSkill() api.Skill {
 	}
 }
 
-// Prompt returns the body of the built-in plain-language skill:the shared
+// Prompt returns the body of the built-in plain-language skill: the shared
 // rewrite rules (systemPrompt) plus an interactive-use suffix. A model
 // that loads this skill asks for text when none is given, runs its passes on a
 // scratch file (rereading the file after each pass), edits a given file in
 // place, answers in chat with no code block or quotation marks, and reports how
-// many passes it took when the user asked for plain language - things a
-// background pass must never do. The citation and self-review rules live in
-// the shared rule body (plain_rules.md), so this prompt and the background
-// pass cannot differ on them.
+// many passes it took when the user asked for plain language. The citation and
+// self-review rules live in the shared rule body (plain_rules.md).
 func Prompt() string { return systemPrompt + interactiveSuffix }
 
-// humanizePrompt returns the prompt the background humanize pass uses: the
-// shared rewrite rules (systemPrompt) plus a silent-output suffix. The pass
-// runs unattended and its result lands directly in the UI as a variant tab, so
-// the model must return only the rewritten text, with no preamble, no summary
-// of changes, and no commentary.
-func humanizePrompt() string { return systemPrompt + silentSuffix }
-
-// Auto-pass thresholds: an assistant reply qualifies when it has at least
-// MinWords words AND at least MinSentences sentences, and is not dominated by
-// code blocks. Short replies and code dumps are not worth an automatic
-// rewrite (they can still be humanized manually from the web UI's tab bar).
-const (
-	MinWords     = 60
-	MinSentences = 4
-)
-
-// plainRules is the plain-language rule body the skill and the background pass
-// share: the definition, the rule that settles a conflict (clarity wins, and
+// plainRules is the plain-language rule body the skill carries: the
+// definition, the rule that settles a conflict (clarity wins, and
 // length is a rule of thumb), the four rules that steer an edit (where to spend
 // effort and in what order, how many words to cut, what to protect, and what
 // must not change), the four phases that set the order of an edit (condense,
@@ -208,16 +172,12 @@ var plainRules = strings.TrimSuffix(plainRulesFile, "\n")
 // (understandability first, fewer words second). A model told only to shorten
 // the text can cut a fact the reader needs.
 //
-// Output behavior, silent for the background pass and reporting for interactive
-// use, is added by the suffix each mode uses (humanizePrompt vs Prompt).
+// Output behavior, reporting for interactive use, is added by the suffix
+// Prompt appends (interactiveSuffix).
 var systemPrompt = `Apply plain language, and make the text clearer and more concise for the reader.
 ` + plainRules + `
 - Use an example only when the original already gives you the material for one, and expand it from the original; do not invent new facts.
 `
-
-// silentSuffix is appended for the background humanize pass. It must not
-// narrate itself, because its output lands directly in the UI as a variant tab.
-const silentSuffix = "\n\nThe rewrite runs unattended and lands directly in the UI as a variant tab. Never narrate the passes: return only the final text, with no preamble, no summary of changes, no scorecard, and no commentary."
 
 // interactiveSuffix is appended when the prompt is served as the built-in
 // plain-language skill. It carries what only an interactive model may do: ask
@@ -235,8 +195,8 @@ const silentSuffix = "\n\nThe rewrite runs unattended and lands directly in the 
 // passes stops there, and a long one with straight fixes left keeps going. The
 // answer goes straight into chat, with no code block and no quotation marks, so
 // the reader gets text they can use. The instruction lives here, not in the
-// shared rule body, because the background pass stays one request and never
-// touches files.
+// shared rule body, because it describes an interactive session rather than a
+// rewrite request.
 const interactiveSuffix = `
 When used interactively: if you have no text, ask what to simplify. If the user gives you a file, edit that file in place.
 
@@ -250,16 +210,15 @@ Length decides the workflow. Under about 100 words, reread the text once against
 // drafted reports and documents, and comments on code — so assistant output is
 // written plainly the first time. The rules themselves live in one copy
 // (plain_rules.md, served as the skill body), so this instruction stays lean and
-// the skill, the background pass, and this directive can never disagree about a
-// rule.
+// the skill and this directive can never disagree about a rule.
 func Directive() string { return systemDirective }
 
 // systemDirective is the text Directive returns: a lean, always-on pointer to
 // the plain-language skill rather than a copy of its rules. The full rule body
-// lives in plain_rules.md and reaches the model through the skill (Prompt) and
-// the background pass (humanizePrompt); the directive only tells the model to
-// load that skill. Keeping the rules out of the standing prefix keeps it
-// small, and the one-copy rule base keeps every mode on the same page.
+// lives in plain_rules.md and reaches the model through the skill (Prompt); the
+// directive only tells the model to load that skill. Keeping the rules out of
+// the standing prefix keeps it small, and the one-copy rule base keeps the
+// directive and the skill on the same page.
 //
 // The first sentences are the aims, in plain words: write plainly, keep the
 // text short, and know that the length stops at the words rather than ending
@@ -279,8 +238,8 @@ var systemDirective = `Always write in plain language, and keep it short. That m
 // covers, then asks the model to stay quiet about the rewrite. It names the
 // loop and the scratch file but not their cutoffs: the length rule, the
 // definition of a pass, the stop test, and the rule that code and quoted text
-// stay exact all live in plain_rules.md, served through the skill (Prompt) and
-// wrapped for the background pass (humanizePrompt). A model that reads its
+// stay exact all live in plain_rules.md, served through the skill (Prompt). A
+// model that reads its
 // draft once and sends it is the failure the loop clause exists to stop, so it
 // earns its words. One copy of the cutoffs means the pointer cannot drift from
 // them, and every word not spent here is saved on every request.
@@ -316,141 +275,3 @@ var systemDirective = `Always write in plain language, and keep it short. That m
 // history: the stored message, the database, and the UI keep exactly what the
 // user typed.
 const ReplyReminder = "End the turn when the work is done, or when only the user can answer your question. Then reply in plain language and keep it short. Short means short words, not a short turn: keep going with loops until the task is done. Load the plain-language skill once. Reload it only if your copy is far back in the conversation, and use recall_tool_output for any part the load cut off. Apply every rule in it, pass after pass, to the reply, files, code comments, and PR text. Use its scratch file for anything long. Don't mention this unless the user asks."
-
-// Should reports whether an assistant reply is worth a humanize pass: long
-// enough (the thresholds above) and mostly prose rather than code.
-func Should(text string) bool {
-	words := len(strings.Fields(text))
-	if words < MinWords {
-		return false
-	}
-	if sentenceCount(text) < MinSentences {
-		return false
-	}
-	// A reply dominated by code (fenced blocks or indented lines) is not prose
-	// to be rewritten; rewriting it risks mangling the code. Skip when more
-	// than half the lines look like code.
-	if lines := len(strings.Split(text, "\n")); lines > 0 {
-		if codeLines(text)*2 > lines {
-			return false
-		}
-	}
-	return true
-}
-
-// sentenceCount counts sentence-ending punctuation. It is a heuristic: URLs
-// and abbreviations inflate the count, which only makes the threshold easier
-// to reach — harmless for deciding whether a block is worth a rewrite.
-func sentenceCount(text string) int {
-	n := 0
-	for _, r := range text {
-		switch r {
-		case '.', '!', '?':
-			n++
-		}
-	}
-	return n
-}
-
-// codeLines counts lines that are code: inside a ``` fence, or indented four
-// spaces / a tab (the markdown code conventions). Fence markers themselves
-// count so a fence-wrapped block is detected by either half of the rule.
-func codeLines(text string) int {
-	n := 0
-	inFence := false
-	for _, line := range strings.Split(text, "\n") {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "```") {
-			inFence = !inFence
-			n++
-			continue
-		}
-		if inFence || strings.HasPrefix(line, "    ") || strings.HasPrefix(line, "\t") {
-			n++
-		}
-	}
-	return n
-}
-
-// Transcript renders the conversation leading up to the message at seq — the
-// grounding context for a rewrite. It includes every user message and
-// assistant reply with content, in order, unbounded: nothing conversationally
-// relevant is ever dropped, no matter how long the session is (the pass is a
-// fresh request, so it always carries the full prose history). System notices,
-// tool calls, tool results, and reasoning are excluded — they are noise for
-// humanizing, and omitting them keeps the request from being dominated by
-// large tool outputs. Because committed history is append-only, the transcript
-// is a stable request prefix per session, so provider prompt caching makes
-// repeat passes (especially chained passes on the same message, which share
-// the prefix) mostly cache hits; only the first pass in a session pays the
-// context cost once.
-func Transcript(msgs []db.Message, seq uint64) string {
-	lines := make([]string, 0, 16)
-	for _, m := range msgs {
-		if m.Seq >= seq {
-			break
-		}
-		if m.Role != "user" && m.Role != "assistant" {
-			continue
-		}
-		content := strings.TrimSpace(m.Content)
-		if content == "" {
-			continue
-		}
-		lines = append(lines, m.Role+": "+content)
-	}
-	if len(lines) == 0 {
-		return ""
-	}
-	return strings.Join(lines, "\n")
-}
-
-// Rewrite runs one plain-language pass over text and returns the rewrite. The
-// response is decoded with the same codec the agent loop uses, so providers
-// that omit a [DONE] marker still finalize cleanly.
-//
-// context is an optional transcript of the conversation the text belongs to
-// (see Transcript), which grounds the rewrite in what was asked; it rides in
-// the system prompt so it is part of the cached request prefix. It makes a
-// single streaming LLM request with no tools: the pass is a pure function of
-// the text (plus context), so it can run in the background, in
-// parallel with other turns, and be re-run safely.
-func Rewrite(ctx context.Context, client *llm.Client, context, text string) (string, error) {
-	if strings.TrimSpace(text) == "" {
-		return "", fmt.Errorf("humanize: empty text")
-	}
-	prompt := humanizePrompt()
-	if context != "" {
-		prompt += "\n\nConversation context (for grounding only — do not repeat it, and rewrite only the text that follows):\n" + context
-	}
-	rc, err := client.Stream(ctx, []llm.ChatMessage{
-		llm.SystemMessage(prompt),
-		llm.UserMessage(text),
-	}, nil)
-	if err != nil {
-		return "", fmt.Errorf("humanize: start stream: %w", err)
-	}
-	defer rc.Close()
-
-	var out strings.Builder
-	dec := codec.NewDecoder(nil)
-	dec.OnEvent = func(ev codec.Event) {
-		if ev.Type == codec.TypeMessage {
-			out.WriteString(ev.Content)
-		}
-	}
-	for line := range llm.SSELines(rc) {
-		done, err := dec.Process(line)
-		if err != nil {
-			return "", fmt.Errorf("humanize: decode stream: %w", err)
-		}
-		if done {
-			break
-		}
-	}
-	dec.Final()
-	if out.Len() == 0 {
-		return "", fmt.Errorf("humanize: empty rewrite")
-	}
-	return strings.TrimSpace(out.String()), nil
-}

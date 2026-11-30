@@ -125,7 +125,7 @@
 		<div id="sse-processor"
 		     hx-ext="sse"
 		     sse-connect="/api/sessions/{{.Session}}/stream?since={{.Seq}}"
-		     sse-swap="message_committed,llm,tool_started,tool_result,tool_result_delta,tool_cancelled,turn_completed,exec_status,session_renamed,variant_started,variant_ready"
+		     sse-swap="message_committed,llm,tool_started,tool_result,tool_result_delta,tool_cancelled,turn_completed,exec_status,session_renamed"
 		     hx-swap="none"
 		     hx-on:htmx:sse-message="sseMessage(event)"
 		     hx-on:htmx:sse-open="onSSEOpen()"
@@ -1168,14 +1168,6 @@
   const renderedTurnErrors = new Set();
   const renderedTurnTokens = new Set();
   const renderedTurnStopped = new Set();
-  // variantState remembers every variant envelope applied this page load
-  // (keyed "msgSeq:idx" → the variant payload, null while pending), so a /view
-  // innerHTML swap can restore tabs whose envelopes arrived just before the
-  // swap wiped the DOM — the same problem renderedCommits solves for messages,
-  // minus the server-side render (in-flight and just-finished passes are not
-  // in the /view HTML yet).
-  const variantState = new Map();
-
   // A turn's outcome (error block or token line) is rendered once per turn,
   // keyed by the turn's user-message seq. /view renders past outcomes with
   // data-turn-seq on load; live-rendered elements carry the same tag, so one
@@ -1337,13 +1329,6 @@
       // live turn folds (see groupSteps).
       groupSteps(chat);
       foldStretches(chat);
-      // Restore humanize variant tabs that a /view swap may have wiped: every
-      // envelope applied this page load is re-applied against the fresh DOM.
-      // Idempotent — tabs already rendered by /view are updated in place.
-      variantState.forEach(function(v, key) {
-        const parts = key.split(':');
-        setVariantTab(Number(parts[0]), Number(parts[1]), v);
-      });
       // A /view innerHTML swap can wipe live blocks appended before history
       // landed (e.g. opening the page mid-run); re-fetch in-flight runs so
       // running tool blocks are restored after every history render.
@@ -1410,10 +1395,6 @@
       if (chat.scrollTop < 200) loadOlderHistory();
     }, { passive: true });
 
-    // Humanize variant tabs: clicking a tab switches the visible pane; the
-    // "+" button chains another plain-language pass from the latest version.
-    // One delegated listener covers both /view-rendered tabs (reload) and
-    // live-built tabs (variant envelopes), so no per-tab binding is needed.
     chat.addEventListener('click', function(e) {
       // Time chips expand the detail panel (duration / end / UTC) under the
       // message or tool result. A chip inside a tool summary must not also
@@ -1432,29 +1413,6 @@
           }
         }
         return;
-      }
-      const tab = e.target.closest('.variant-tab');
-      if (tab) {
-        const bar = tab.closest('.variant-tabs');
-        const idx = tab.dataset.variant;
-        bar.querySelectorAll('.variant-tab').forEach(function(t) {
-          t.classList.toggle('variant-active', t === tab);
-        });
-        bar.querySelectorAll('.variant-pane').forEach(function(pane) {
-          pane.classList.toggle('variant-active', pane.dataset.variant === idx);
-        });
-        return;
-      }
-      const add = e.target.closest('.variant-add');
-      if (add) {
-        const bar = add.closest('.variant-tabs');
-        const app = document.getElementById('app');
-        const sess = app ? app.dataset.session : null;
-        if (sess && bar) {
-          fetch('/api/sessions/' + encodeURIComponent(sess) +
-                '/messages/' + encodeURIComponent(bar.dataset.msgSeq) +
-                '/humanize', { method: 'POST' });
-        }
       }
     });
   }
@@ -1678,9 +1636,8 @@
   // --- Mermaid diagrams ---
   // A ```mermaid fence renders as a plain code block in both markdown paths
   // (goldmark server-side, markdown-it live) because neither emits raw HTML.
-  // Once content is committed — a message_committed swap, a /view history
-  // load, or a humanize pane — hydrateMermaid turns each fence into a
-  // diagram. The library is not vendored (its min.js is ~3.4 MB): the page
+  // Once content is committed — a message_committed swap or a /view history
+  // load — hydrateMermaid turns each fence into a diagram. The library is not vendored (its min.js is ~3.4 MB): the page
   // loads it from the jsdelivr CDN, pinned to 11.17.2 with an SRI integrity
   // hash, only when the first fence appears — a chat with no diagrams never
   // downloads it. htmx already loads from a CDN (unpkg), so the web UI does
@@ -2362,11 +2319,10 @@
     flush();
   }
 
-  // hasReplyText reports whether a reply shows words the reader came for. The
-  // variant tab bar only exists on a reply with content, so it counts too.
+  // hasReplyText reports whether a reply shows words the reader came for.
   function hasReplyText(el) {
     const content = el.querySelector('.msg-content');
-    return (content && content.textContent.trim() !== '') || !!el.querySelector('.variant-tabs');
+    return content && content.textContent.trim() !== '';
   }
 
   // updateFoldSummary writes the folded line: how many steps, the time they
@@ -2819,112 +2775,7 @@
       });
   }
 
-  // --- Humanize variant tabs ---
-  // Assistant replies can carry plain-language rewrite passes, shown as tabs
-  // above the message content: "Original" plus one "Humanized N" tab per pass.
-  // The first pass is automatic (started server-side at commit); more passes
-  // chain from the latest via the "+" button. /view renders tabs server-side
-  // (a reload shows the same tabs the live stream produced); live messages get
-  // theirs from variant_started / variant_ready envelopes on the bus. Tabs are
-  // derived data — they never touch history or the model's context.
-
-  function variantMessage(msgSeq) {
-    return chat.querySelector('.msg[data-msg-seq="' + msgSeq + '"]');
-  }
-
-  // ensureVariantBar wraps a message's committed content (or an empty slot)
-  // in the tab structure, returning the tabs container. Idempotent: a message
-  // that already has one is returned as-is.
-  function ensureVariantBar(msgSeq) {
-    const msg = variantMessage(msgSeq);
-    if (!msg) return null;
-    let bar = msg.querySelector('.variant-tabs');
-    if (bar) return bar;
-    const panes = document.createElement('div');
-    panes.className = 'variant-panes';
-    const orig = document.createElement('div');
-    orig.className = 'variant-pane variant-active';
-    orig.dataset.variant = '-1';
-    const content = msg.querySelector('.msg-content');
-    if (content) orig.appendChild(content);
-    panes.appendChild(orig);
-    bar = document.createElement('div');
-    bar.className = 'variant-tabs';
-    bar.dataset.msgSeq = String(msgSeq);
-    const origBtn = document.createElement('button');
-    origBtn.type = 'button';
-    origBtn.className = 'variant-tab variant-active';
-    origBtn.dataset.variant = '-1';
-    origBtn.textContent = 'Original';
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.className = 'variant-add';
-    add.textContent = '+';
-    add.title = 'Humanize again (chained from the latest version)';
-    bar.appendChild(origBtn);
-    bar.appendChild(add);
-    bar.appendChild(panes);
-    msg.appendChild(bar);
-    return bar;
-  }
-
-  // setVariantTab adds or updates the tab for one pass. v is the api.Variant
-  // payload; null means the pass started (show a pending spinner until
-  // variant_ready fills it). Idempotent, so replayed envelopes (SSE reconnect)
-  // update an existing tab instead of duplicating it.
-  function setVariantTab(msgSeq, idx, v) {
-    // Record before touching the DOM so a /view swap can restore the tab.
-    variantState.set(msgSeq + ':' + idx, v);
-    const bar = ensureVariantBar(msgSeq);
-    if (!bar) return null;
-    let btn = bar.querySelector('.variant-tab[data-variant="' + idx + '"]');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'variant-tab';
-      btn.dataset.variant = String(idx);
-      btn.textContent = 'Humanized ' + (idx + 1);
-      // Keep the "+" button last.
-      bar.insertBefore(btn, bar.querySelector('.variant-add'));
-    }
-    let pane = bar.querySelector('.variant-pane[data-variant="' + idx + '"]');
-    if (!pane) {
-      pane = document.createElement('div');
-      pane.className = 'variant-pane';
-      pane.dataset.variant = String(idx);
-      bar.querySelector('.variant-panes').appendChild(pane);
-    }
-    if (!v) {
-      // Pass started: pending until variant_ready fills it.
-      btn.classList.add('variant-pending-tab');
-      btn.classList.remove('variant-failed');
-      btn.title = '';
-      pane.textContent = '';
-      pane.innerHTML = '<span class="variant-pending">Humanizing…</span>';
-    } else if (v.error) {
-      btn.classList.remove('variant-pending-tab');
-      btn.classList.add('variant-failed');
-      btn.title = 'Humanize pass ' + (idx + 1) + ' failed: ' + v.error;
-      pane.textContent = '';
-      pane.innerHTML = '<em class="variant-error">Humanize pass ' + (idx + 1) + ' failed: ' + escapeHTML(v.error) + '</em>';
-    } else {
-      btn.classList.remove('variant-pending-tab');
-      btn.classList.remove('variant-failed');
-      btn.title = '';
-      pane.textContent = '';
-      // v.html is the server-rendered markdown (same source as /view); fall
-      // back to the client renderer when absent. The .msg-content wrapper
-      // keeps the pane styled exactly like the rest of the chat (paragraph
-      // spacing, code blocks, tables).
-      pane.innerHTML = '<div class="msg-content">' + (v.html || mdText.render(v.content || '')) + '</div>';
-      // A rendered humanize pane is committed content; hydrate any mermaid
-      // fence inside it (the pass output is server-rendered markdown).
-      hydrateMermaid(pane);
-    }
-    return pane;
-  }
-
-  function finalizeAssistant(m, html, seq, started, finished, output) {
+  function finalizeAssistant(m, html, started, finished, output) {
     // Replace the live text with the committed version (server-rendered
     // markdown when supplied) and ensure tool calls are present. html is
     // carried on the message_committed envelope so the committed copy matches
@@ -2968,10 +2819,6 @@
       // committed content rather than an empty bubble.
       div = appendMessage('assistant', contentHTML);
     }
-    // Tag the element with the message's bus seq so humanize variant
-    // envelopes (variant_started / variant_ready) can find the right message
-    // and attach their tabs.
-    if (seq) div.dataset.msgSeq = seq;
     // Stamp the generation clock (server epoch-ms via the envelope) and build
     // the always-visible local-time chip.
     stampCommitted(div, started, finished, false, output);
@@ -2981,13 +2828,6 @@
       initReasoning(r, m.reasoning);
       div.before(r);
     }
-    // Always show the variant tab bar on a committed reply with content, so
-    // even a short reply can be humanized manually when the auto-pass
-    // heuristic doesn't fire. It starts as Original + "+" and gains
-    // "Humanized N" tabs as passes complete (auto for long replies, manual
-    // via the "+" button). Idempotent: a message that already has a bar
-    // (replay, or variant envelopes that beat the commit) is left as-is.
-    if (seq && m.content) ensureVariantBar(seq);
     if (m.tool_calls) {
       div.insertAdjacentHTML('beforeend', renderToolCalls(m.tool_calls));
     }
@@ -3144,7 +2984,7 @@
 			  chat.appendChild(sysDiv);
 			  stampCommitted(sysDiv, env.started_at, env.finished_at, false);
 			} else if (m.role === 'assistant') {
-			  finalizeAssistant(m, env.message_html, env.seq, env.started_at, env.finished_at, env.output);
+			  finalizeAssistant(m, env.message_html, env.started_at, env.finished_at, env.output);
         } else if (m.role === 'tool') {
           currentAssistant = null;
           currentReasoning = null;
@@ -3180,17 +3020,6 @@
           renderToolImages(run);
           stampToolRun(run);
         }
-        break;
-      case 'variant_started':
-        // A plain-language pass began: show a pending tab on the message.
-        // Idempotent — a replayed start (SSE reconnect) must not duplicate it.
-        if (env.variant) setVariantTab(env.variant.message_seq, env.variant.index, null);
-        break;
-      case 'variant_ready':
-        // A pass finished (or failed): fill its tab with the rewrite. An
-        // in-place pane update — often on a hidden tab — is not scroll-
-        // worthy output, so it does not affect follow mode.
-        if (env.variant) setVariantTab(env.variant.message_seq, env.variant.index, env.variant);
         break;
       case 'llm':
         // Every live LLM envelope carries the session's monotonic live

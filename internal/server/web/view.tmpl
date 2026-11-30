@@ -16,32 +16,9 @@
 			{{if $m.Reasoning}}
 				<div class="reasoning" data-reasoning="{{$m.Reasoning}}"></div>
 			{{end}}
-			<div class="msg msg-assistant"{{if .Seq}} data-msg-seq="{{.Seq}}"{{end}}{{if $m.StartedAt}} data-started="{{$m.StartedAt}}"{{end}}{{if $m.FinishedAt}} data-finished="{{$m.FinishedAt}}"{{end}}{{if gt $m.Output 0}} data-output="{{$m.Output}}"{{end}}>
+			<div class="msg msg-assistant"{{if $m.StartedAt}} data-started="{{$m.StartedAt}}"{{end}}{{if $m.FinishedAt}} data-finished="{{$m.FinishedAt}}"{{end}}{{if gt $m.Output 0}} data-output="{{$m.Output}}"{{end}}>
 				<span class="msg-role">assistant</span>
-				{{/* Humanize variant tabs: every reply with content shows the tab
-				     bar (Original + "+"), so even a short reply can be humanized
-				     manually when the auto-pass heuristic doesn't fire. Completed
-				     plain-language passes render server-side so a reload shows the
-				     same tabs the live stream produced; the Original pane holds
-				     the message content, each Humanized N pane one pass. Tab
-				     switching and the "+" button are handled by the live client
-				     (delegated click handlers in index.tmpl). */}}
-				{{if $m.Content}}
-					{{$variants := index $.Variants .Seq}}
-					<div class="variant-tabs" data-msg-seq="{{.Seq}}">
-						<button type="button" class="variant-tab variant-active" data-variant="-1">Original</button>
-						{{range $variants}}
-							<button type="button" class="variant-tab{{if .Error}} variant-failed{{end}}" data-variant="{{.Index}}"{{if .Error}} title="Humanize pass {{add1 .Index}} failed: {{.Error}}"{{end}}>Humanized {{add1 .Index}}{{if .Error}} · failed{{end}}</button>
-						{{end}}
-						<button type="button" class="variant-add" title="Humanize again (chained from the latest version)">+</button>
-						<div class="variant-panes">
-							<div class="variant-pane variant-active" data-variant="-1"><div class="msg-content">{{renderMarkdown $m.Content}}</div></div>
-							{{range $variants}}
-								<div class="variant-pane" data-variant="{{.Index}}"><div class="msg-content">{{if .Content}}{{renderMarkdown .Content}}{{else}}<em class="variant-error">Humanize pass {{add1 .Index}} failed{{if .Error}}: {{nl2br .Error}}{{end}}</em>{{end}}</div></div>
-							{{end}}
-						</div>
-					</div>
-				{{end}}
+				{{if $m.Content}}<div class="msg-content">{{renderMarkdown $m.Content}}</div>{{end}}
 				{{range $m.ToolCalls}}
 					{{$purpose := toolPurpose .Function.Arguments}}
 					<details class="tool-call">

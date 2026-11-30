@@ -59,10 +59,10 @@ I can also use the server as my execution environment in case my laptop is unava
   build). They always win: built-in names are reserved during discovery, so a
   filesystem skill of the same name is skipped and can never shadow the
   shipped guidance. `load_skill` serves their bodies from memory. Three ship
-  today: the plain-language prompt behind Humanized variants and behind the
-  writing directive every request leads with (`internal/humanize` exposes it
-  via `Prompt()`; editing the prompt edits the skill, and the directive tells
-  the agent to load it, so the rules live in one copy), remote-file editing
+  today: the plain-language skill behind the writing directive every request
+  leads with (`internal/humanize` exposes it via `Prompt()`; editing the prompt
+  edits the skill, and the directive tells the agent to load it, so the rules
+  live in one copy), remote-file editing
   guidance (`internal/remoteedit`, which tells the model to pull a file off a
   remote host, edit the local copy with the file editing tools, and push it
   back instead of driving sed/perl over ssh),
@@ -278,8 +278,8 @@ A fence shows as plain code while the message streams and swaps to a diagram
 only when the message commits. The committed copy is the final one — the live
 streaming view is a transient preview that the committed copy replaces — so
 rendering early would redraw and flicker. The same hydration step runs on a
-full page reload (the `/view` history) and on humanize variant panes, so a
-reload shows the same diagrams the live view produced.
+full page reload (the `/view` history), so a reload shows the same diagrams the
+live view produced.
 
 The mermaid library is not shipped inside the binary: its minified bundle is
 ~3.4 MB, and most sessions never draw a diagram. Instead, the first fence on a
@@ -382,47 +382,9 @@ One copy means the pointer cannot drift from the rules.
 Like the timing headers on the same model view, the pointer exists only on the
 outgoing copy: what you typed is what is stored, and what the UI shows.
 
-#### Humanized variants
-
-Every assistant reply with content shows a small tab bar in the web UI —
-**Original** plus a **+** button — and each plain-language pass adds a
-**Humanized N** tab next to it, so you can humanize anything, even a short
-reply the auto-trigger didn't qualify. Long replies (roughly 4+ sentences /
-60+ words of prose) get their first pass automatically: the server kicks it
-off the moment the reply commits, on its own goroutine with its own LLM
-request, so it never blocks the turn or the next message. Clicking **+** on
-any variant tab chains another pass from the latest version, so you can keep
-humanizing more and more if you want.
-
-Each pass is grounded in the conversation: the request carries the full
-prose transcript of the messages leading up to the reply — every user message
-and assistant reply with content, unbounded, so nothing conversationally
-relevant is ever dropped (tool traffic, reasoning, and system notices are
-excluded, so the request is never dominated by large tool outputs). Because
-history is append-only, that transcript is a stable request prefix per
-session, so provider prompt caching makes repeat passes — especially chained
-passes on the same message — mostly cache hits; only the first pass in a
-session pays the context cost once.
-
-The rewrite is derived data, not conversation: variants are never part of
-history, never resubmitted to the model, and never cost a turn. They are
-attached to the message by its bus seq and persisted in a `variants` table
-(schema v9), so a reload renders the same tabs the live stream produced;
-in-flight passes ride the bus as `variant_started` / `variant_ready` envelopes
-and are simply absent from a reload if they never finished (e.g. a restart).
-A failed pass renders its tab as failed and the **+** retry chains from the
-previous good version.
-
-The prompt is hard-coded in `internal/humanize` (distilled from the
-plain-language skill — no web fetches, no commentary, markdown preserved,
-facts and code untouched), stamped on every pass as `prompt_version`, and
-exposed as a built-in skill: `humanize.Prompt()` is the body of the
-`plain-language` skill that `load_skill` serves from memory, so the
-background pass and the loadable skill share one rule body, and the standing
-writing directive points at that skill instead of restating the rules. The
-auto-trigger thresholds (`MinWords`, `MinSentences`, code-block detection)
-live there too. The backend surface is
-`POST /api/sessions/{id}/messages/{seq}/humanize`.
+Porter does not rewrite replies after the fact: there are no Original /
+Humanized tabs. Plain language is on command, through the `plain-language`
+skill. Ask for it by name, or let the standing directive do the work up front.
 
 ### Quiet REPL logs
 
