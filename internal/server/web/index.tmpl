@@ -1336,9 +1336,10 @@
       // /view swap (which replaced the whole chat DOM) re-hydrates them.
       hydrateTimes(chat);
       // Fold each reply's tool run into one line, the same way a committed
-      // live turn folds (see groupSteps).
-      groupSteps(chat);
-      foldStretches(chat);
+      // live turn folds (see groupSteps). Everything here is history, so a
+      // full fold is safe. The swap replaces the DOM, and the pin lands after.
+      groupSteps(chat, true);
+      foldStretches(chat, true);
       // A /view innerHTML swap can wipe live blocks appended before history
       // landed (e.g. opening the page mid-run); re-fetch in-flight runs so
       // running tool blocks are restored after every history render.
@@ -1393,8 +1394,8 @@
           initReasoningBlocks(chat);
           hydrateTimes(chat);
           hydrateMermaid(chat);
-          groupSteps(chat);
-          foldStretches(chat);
+          groupSteps(chat, true);
+          foldStretches(chat, true);
         })
         .catch(function() { loadingOlder = false; });
     }
@@ -2249,12 +2250,15 @@
 
   // --- Folding a reply's tool run ---
   // A reply's tool run can be six rows of plumbing between the reader and the
-  // next reply, so a completed reply folds its run into one <details> that
-  // reads "4 tools · 1.2s" until the reader opens it. The calls sit inside the
+  // next reply, so a finished run folds into one <details> that reads
+  // "4 tools · 1.2s" until the reader opens it. The calls sit inside the
   // message and the results come after it, so the fold moves both into one
-  // wrapper placed where the results were. A run that is still working stays
-  // on the page, so the reader can watch the command; it folds once its last
-  // result lands (stampToolRun re-runs this fold).
+  // wrapper placed where the results were.
+  //
+  // A run folds only once a message with text comes after it. The view follows
+  // the bottom edge, so a fold slides every row above it down the screen. Land
+  // the fold above the new text and only the trace above it moves, which the
+  // reader has finished with. A fold anywhere else drags the text they are on.
   const STEPS_CHROME = ['tool-call', 'tool-result', 'tool-images', 'msg-meta'];
   function groupSteps(root, force) {
     const scope = root || chat;
@@ -2273,6 +2277,7 @@
         chrome.push(sib);
       }
       if (!force && runStillWorking(calls, chrome)) continue;
+      if (!force && !readingFollows(msg)) continue;
       const fold = document.createElement('details');
       fold.className = 'steps';
       fold.innerHTML = '<summary></summary>';
@@ -2304,8 +2309,9 @@
   // A turn interleaves reasoning, tool runs and replies. A stretch with no
   // reply text in it is plumbing, so it folds as a whole: the reasoning and
   // each reply's own step fold go inside one line. A reply breaks the stretch
-  // and stays on the page. Nothing folds while it streams — the stretch folds
-  // when the work commits, so the reader still watches it happen.
+  // and stays on the page.
+  //
+  // It folds only where a message with text follows, for the same reason.
   function foldStretches(root, force) {
     const scope = root || chat;
     const kids = Array.prototype.slice.call(scope.children);
@@ -2352,12 +2358,29 @@
         run.push(el);
         continue;
       }
-      flush();
+      // A message with text is the one boundary a fold can land on without
+      // moving the text the reader is on. Every other boundary leaves the run
+      // open, and a later pass folds it once a message with text follows.
+      if (force || (el.classList.contains('msg') && hasReplyText(el))) {
+        flush();
+      }
+      run = [];
     }
-    flush();
+    // The trailing run has no reply after it yet, so it stays open. Only a
+    // full pass over history closes it.
+    if (force) flush();
   }
 
-  // hasReplyText reports whether a reply shows words the reader came for.
+  // readingFollows reports whether a message with text comes after el. That is
+  // the only place a fold can land without moving the text the reader is on.
+  function readingFollows(el) {
+    for (let n = el.nextElementSibling; n; n = n.nextElementSibling) {
+      if (n.classList.contains('msg') && hasReplyText(n)) return true;
+    }
+    return false;
+  }
+
+  // hasReplyText reports whether a message shows text the reader came for.
   function hasReplyText(el) {
     const content = el.querySelector('.msg-content');
     return content && content.textContent.trim() !== '';
@@ -3236,11 +3259,9 @@
             genMeta(env.generation_ms, env.output || 0);
           chat.appendChild(tokDiv);
         }
-        // The footer ends the turn, so whatever step stretch trailed the last
-        // reply folds now. Forced: a tool that ended without a result of its
-        // own must not leave its run open forever.
-        groupSteps(chat, true);
-        foldStretches(chat, true);
+        // The footer ends the turn. The tail stays open, because it has no
+        // reply after it yet and folding it now would drag the last reply
+        // down. The next reply closes it, and a reload closes it in full.
         // The session total below the input box is authoritative on the
         // completion marker: set (never add) from the carried totals, so an
         // SSE reconnect replay or an overlap with the page-load baseline can
