@@ -2246,7 +2246,7 @@
   // on the page, so the reader can watch the command; it folds once its last
   // result lands (stampToolRun re-runs this fold).
   const STEPS_CHROME = ['tool-call', 'tool-result', 'tool-images', 'msg-meta'];
-  function groupSteps(root) {
+  function groupSteps(root, force) {
     const scope = root || chat;
     const msgs = scope.querySelectorAll('.msg-assistant');
     for (const msg of msgs) {
@@ -2262,7 +2262,7 @@
       for (let sib = msg.nextElementSibling; sib && STEPS_CHROME.some(function(k) { return sib.classList.contains(k); }); sib = sib.nextElementSibling) {
         chrome.push(sib);
       }
-      if (runStillWorking(calls, chrome)) continue;
+      if (!force && runStillWorking(calls, chrome)) continue;
       const fold = document.createElement('details');
       fold.className = 'steps';
       fold.innerHTML = '<summary></summary>';
@@ -2296,7 +2296,7 @@
   // each reply's own step fold go inside one line. A reply breaks the stretch
   // and stays on the page. Nothing folds while it streams — the stretch folds
   // when the work commits, so the reader still watches it happen.
-  function foldStretches(root) {
+  function foldStretches(root, force) {
     const scope = root || chat;
     const kids = Array.prototype.slice.call(scope.children);
     let run = [];
@@ -2333,7 +2333,7 @@
       // The live block stays flat: the reader is watching it. So does a
       // command that is still running, which folds once it finishes.
       if (el === currentAssistant || el === currentReasoning) break;
-      if (isWorkingRow(el)) break;
+      if (!force && isWorkingRow(el)) break;
       if (el.classList.contains('stretch') ||
           el.classList.contains('steps') ||
           el.classList.contains('reasoning') ||
@@ -3227,8 +3227,10 @@
           chat.appendChild(tokDiv);
         }
         // The footer ends the turn, so whatever step stretch trailed the last
-        // reply folds now.
-        foldStretches(chat);
+        // reply folds now. Forced: a tool that ended without a result of its
+        // own must not leave its run open forever.
+        groupSteps(chat, true);
+        foldStretches(chat, true);
         // The session total below the input box is authoritative on the
         // completion marker: set (never add) from the carried totals, so an
         // SSE reconnect replay or an overlap with the page-load baseline can
