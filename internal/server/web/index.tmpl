@@ -142,7 +142,13 @@
 			     (and hidden, via :empty) until an image is attached. */}}
 			<div class="attach-strip" id="attach-strip"></div>
 			<div class="msg-input-row">
-				<input type="text" name="content" placeholder="Type a message…" autocomplete="off" autofocus>
+				{{/* A textarea, one line tall until the text needs more: a
+				     pasted block keeps its line breaks, which a single-line
+				     input throws away. Enter sends and Shift+Enter adds a
+				     newline on a keyboard; on a touch screen Enter adds a
+				     newline and Send does the sending (see the keydown
+				     handler). */}}
+				<textarea name="content" rows="1" placeholder="Type a message…" autocomplete="off" autofocus enterkeyhint="enter"></textarea>
 				{{/* Attach an image: opens the file picker. type="button" so it never
 				     submits the form. Pasting a screenshot also attaches it (see the
 				     paste handler), which is the usual way in. */}}
@@ -1087,7 +1093,7 @@
 
   const chat = document.getElementById('chat');
   const form = document.querySelector('.msg-form');
-  const input = form ? form.querySelector('input[name="content"]') : null;
+  const input = form ? form.querySelector('textarea[name="content"]') : null;
   const imageInput = document.getElementById('image-input');
   const imageStrip = document.getElementById('attach-strip');
   // MAX_IMAGES mirrors the server's per-message cap (maxImagesPerMessage), so
@@ -3441,6 +3447,7 @@
         return;
       }
       input.value = '';
+      growComposer();
       setFiles([]);
       input.focus();
       if (archiveBtn && archiveBtn.dataset.archived === 'true') {
@@ -3448,6 +3455,36 @@
         updateArchiveBtn();
         renderSidebar(activeSession);
       }
+    });
+  }
+  // growComposer sizes the composer to its text, up to 40% of the window, then
+  // scrolls. The cap keeps a long paste from pushing the messages off the
+  // screen, and the 2px covers the border, which scrollHeight leaves out.
+  function growComposer() {
+    if (!input) return;
+    const max = Math.round(window.innerHeight * 0.4);
+    input.style.height = 'auto';
+    const want = input.scrollHeight + 2;
+    input.style.height = Math.min(want, max) + 'px';
+    input.style.overflowY = want > max ? 'auto' : 'hidden';
+  }
+
+  // Enter sends and Shift+Enter adds a newline, but only on a keyboard. A phone
+  // has no Shift key, so there Enter must add the newline and Send must be the
+  // only way to send. (pointer: coarse) asks about the main input, not whether
+  // the screen can be touched, so a laptop with a touch screen and a mouse
+  // keeps Enter-to-send. An input method that is composing uses Enter to pick
+  // a candidate, so that Enter is left alone.
+  const coarsePointer = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
+  if (input) {
+    input.addEventListener('input', growComposer);
+    input.addEventListener('keydown', function(e) {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (coarsePointer && coarsePointer.matches) return;
+      e.preventDefault();
+      if (input.value.trim() === '') return;
+      if (form.requestSubmit) form.requestSubmit(); else form.submit();
     });
   }
 })();
