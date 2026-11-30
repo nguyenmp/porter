@@ -2318,9 +2318,8 @@
       // Nothing to fold: reasoning on its own already collapses to one line,
       // and wrapping it would only split the turn into fragments.
       if (!folds.length) return;
-      // One step fold already is the fold. Wrapping it would print the same
-      // count twice, once outside and once in.
-      if (folds.length < 2) return;
+      // A single fold on its own already is the fold.
+      if (nodes.length === 1 && folds.length === 1) return;
       let wrap = nodes.find(function(n) { return n.classList.contains('stretch'); });
       if (!wrap) {
         wrap = document.createElement('details');
@@ -2328,7 +2327,19 @@
         wrap.innerHTML = '<summary></summary>';
         nodes[0].before(wrap);
       }
-      nodes.forEach(function(n) { if (n !== wrap) wrap.appendChild(n); });
+      nodes.forEach(function(n) {
+        if (n === wrap) return;
+        // With one fold inside, there is nothing to nest: keep its rows and
+        // drop its own line, so the stretch says the count once.
+        if (folds.length === 1 && n === folds[0]) {
+          Array.prototype.slice.call(n.children).forEach(function(c) {
+            if (c.tagName !== 'SUMMARY') wrap.appendChild(c);
+          });
+          n.remove();
+          return;
+        }
+        wrap.appendChild(n);
+      });
       updateFoldSummary(wrap);
     };
     for (const el of kids) {
@@ -2402,6 +2413,9 @@
       // so the calls are no longer inside the message.
       const steps = a.nextElementSibling;
       if (steps && steps.classList.contains('steps')) return a;
+      // A folded stretch can also hold the reply and its rows directly.
+      const host = a.parentElement;
+      if (host && host.classList.contains('stretch')) return a;
     }
     return null;
   }
@@ -2420,6 +2434,12 @@
     if (fold && fold.classList.contains('steps')) {
       fold.appendChild(el);
       updateFoldSummary(fold);
+      return;
+    }
+    const host = owner.parentElement;
+    if (host && host.classList.contains('stretch')) {
+      host.appendChild(el);
+      updateFoldSummary(host);
       return;
     }
     let point = owner;
