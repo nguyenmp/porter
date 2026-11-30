@@ -89,7 +89,8 @@ func Run(ctx context.Context, cfg config.ClientConfig) error {
 	// Report the host's base environment so the web UI's "new chat on" picker
 	// can show where this host runs, what skills it has, and the repos it can
 	// sandbox chats in (discovered under the home directory). The context is
-	// posted on every (re)connect, like the REPL's exec context.
+	// posted once each (re)connect is accepted, like the REPL's exec context,
+	// so a failed post is retried on a live connection.
 	env, err := exec.Discover(cwd)
 	if err != nil {
 		return fmt.Errorf("discover host environment: %w", err)
@@ -144,15 +145,6 @@ func Run(ctx context.Context, cfg config.ClientConfig) error {
 			return nil
 		}
 		log.Printf("execution host %s: connecting to %s", hostID, cfg.ServerURL)
-		if err := c.PostHostContext(ctx, hostID, env); err != nil && ctx.Err() == nil {
-			var dup *client.DuplicateHostError
-			if errors.As(err, &dup) {
-				// Another host agent owns this host id: fail loudly instead
-				// of retrying forever and shadowing it (or being shadowed).
-				return fmt.Errorf("execution host: %s", dup.Message)
-			}
-			log.Printf("execution host: context register failed: %v", err)
-		}
 		// The exec connection lives until the server drops it, ctx is
 		// cancelled, or the machine wakes from a sleep that killed it (the
 		// watcher cancels connCtx, ServeHost returns, and we re-register). A
@@ -162,6 +154,13 @@ func Run(ctx context.Context, cfg config.ClientConfig) error {
 		watcher.set(cancelConn)
 		err := c.ServeHost(connCtx, hostID, env.Instance, prov.provision, func() {
 			log.Printf("execution host %s: connected", hostID)
+			// Report the base environment now that the server has accepted the
+			// connection, so a report that fails is retried while the server
+			// is up. The report used to go out before the connect: a report
+			// lost to a server restart then left the host registered with no
+			// context, so the web picker offered no repos until the next
+			// reconnect, which can be days away.
+			go postContext(connCtx, c, hostID, env)
 			// Offer the sandbox folders found on disk (minus the ones already
 			// being served). Runs on its own goroutine so the exec read loop
 			// below starts draining provisions immediately; the server answers
@@ -189,6 +188,38 @@ func Run(ctx context.Context, cfg config.ClientConfig) error {
 		case <-ctx.Done():
 			return nil
 		case <-time.After(time.Second):
+		}
+	}
+}
+
+// contextPostAttempts and contextPostDelay bound the retries for one
+// connection's context report. A few tries cover a server that restarts under
+// a live connection, and the cap keeps a server that stays down from being
+// hit forever. The delay is a var so tests can shorten it.
+const contextPostAttempts = 6
+
+var contextPostDelay = 10 * time.Second
+
+// postContext reports the host's base environment to the server and retries
+// while the connection stays up. A failed report is not fatal: the host still
+// serves its sandboxes, and the next connect reports the context again. The
+// retries stop when the connection drops (ctx ends) or the attempts run out,
+// so a server that is down for long is not hammered with reports.
+func postContext(ctx context.Context, c *client.Client, hostID string, env api.ExecContext) {
+	for attempt := 1; attempt <= contextPostAttempts; attempt++ {
+		err := c.PostHostContext(ctx, hostID, env)
+		if err == nil {
+			return
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		log.Printf("execution host %s: context report failed (attempt %d of %d): %v",
+			hostID, attempt, contextPostAttempts, err)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(contextPostDelay):
 		}
 	}
 }

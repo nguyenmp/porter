@@ -557,3 +557,71 @@ func TestHostDirScopesToHostID(t *testing.T) {
 		t.Errorf("worktreeRoot with hostile id = %q, unexpected layout under ~/.porter: %q", evil, rel)
 	}
 }
+
+// TestPostContextRetriesUntilItLands covers a context report that fails on a
+// live connection: the previous code sent the report once, before connecting,
+// so this failure left the host registered with no repos. Now it retries.
+func TestPostContextRetriesUntilItLands(t *testing.T) {
+	var mu sync.Mutex
+	posts := 0
+	const failures = 2
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || !strings.HasSuffix(r.URL.Path, "/context") {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		mu.Lock()
+		posts++
+		n := posts
+		mu.Unlock()
+		if n <= failures {
+			http.Error(w, "server restarting", http.StatusBadGateway)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer ts.Close()
+
+	old := contextPostDelay
+	contextPostDelay = 5 * time.Millisecond
+	defer func() { contextPostDelay = old }()
+
+	postContext(context.Background(), client.New(ts.URL), "laptop",
+		api.ExecContext{ID: "laptop", Instance: "laptop-1", CWD: "/home/mark"})
+
+	mu.Lock()
+	got := posts
+	mu.Unlock()
+	if got != failures+1 {
+		t.Fatalf("posts = %d, want %d (two failures, then a success)", got, failures+1)
+	}
+}
+
+// TestPostContextStopsWhenConnectionEnds checks that a dead connection ends the
+// retries instead of leaving a goroutine posting to it.
+func TestPostContextStopsWhenConnectionEnds(t *testing.T) {
+	var mu sync.Mutex
+	posts := 0
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		posts++
+		mu.Unlock()
+		http.Error(w, "down", http.StatusBadGateway)
+	}))
+	defer ts.Close()
+
+	old := contextPostDelay
+	contextPostDelay = 5 * time.Millisecond
+	defer func() { contextPostDelay = old }()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	postContext(ctx, client.New(ts.URL), "laptop", api.ExecContext{ID: "laptop"})
+
+	mu.Lock()
+	got := posts
+	mu.Unlock()
+	if got > 1 {
+		t.Fatalf("posts = %d after the connection ended, want at most 1", got)
+	}
+}
