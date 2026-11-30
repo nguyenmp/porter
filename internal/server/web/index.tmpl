@@ -2274,7 +2274,7 @@
   // message and the results come after it, so the fold moves both into one
   // wrapper placed where the results were. Results that land later append into
   // it (see insertToolResult), so the run grows inside the fold.
-  const STEPS_CHROME = ['tool-result', 'tool-images', 'msg-meta'];
+  const STEPS_CHROME = ['tool-call', 'tool-result', 'tool-images', 'msg-meta'];
   function groupSteps(root) {
     const scope = root || chat;
     const msgs = scope.querySelectorAll('.msg-assistant');
@@ -2315,9 +2315,6 @@
       const nodes = run;
       run = [];
       const folds = nodes.filter(function(n) { return n.classList.contains('steps'); });
-      // Nothing to fold: reasoning on its own already collapses to one line,
-      // and wrapping it would only split the turn into fragments.
-      if (!folds.length) return;
       // A single fold on its own already is the fold.
       if (nodes.length === 1 && folds.length === 1) return;
       let wrap = nodes.find(function(n) { return n.classList.contains('stretch'); });
@@ -2402,9 +2399,10 @@
     // One call names its tool: "shell · 0.1s" says more than "1 call" and takes
     // the same room. A longer run counts instead, since the names would repeat.
     const firstName = fold.querySelector('.tool-call .tool-name');
-    let line = n === 1 && firstName
-      ? firstName.textContent
-      : n + (n === 1 ? ' call' : ' calls');
+    let line;
+    if (!n) line = 'Reasoning';
+    else if (n === 1 && firstName) line = firstName.textContent;
+    else line = n + (n === 1 ? ' call' : ' calls');
     const shown = wallMs || toolMs;
     if (shown > 0) line += ' · ' + fmtDur(shown);
     if (failed) line += ' · ' + failed + ' failed';
