@@ -20,18 +20,10 @@ import (
 // imperceptible in a terminal while keeping CPU use negligible.
 const pollInterval = 30 * time.Millisecond
 
-// runShell runs a shell command in the process's working directory and
-// returns a stream of its combined stdout/stderr, with a trailing exit-status
-// line appended once it finishes.
-func runShell(ctx context.Context, args []byte) (io.ReadCloser, error) {
-	return runShellDir(ctx, args, "")
-}
-
-// runShellDir is runShell with an explicit working directory. Execution hosts
-// run each provisioned sandbox's commands in the sandbox's directory this
-// way; an empty dir inherits the process cwd. It returns a stream of the
-// command's combined stdout/stderr, with a trailing exit-status line appended
-// once it finishes.
+// runShellDir runs a shell command and returns a stream of its combined
+// stdout/stderr, with a trailing exit-status line appended once it finishes.
+// An empty dir runs in the process's working directory; execution hosts pass
+// each provisioned sandbox's directory this way.
 //
 // Output goes to a temp file (not a pipe) and the returned stream tails it.
 // The point is what "the command is done" means. A pipe delivers EOF only when
