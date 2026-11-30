@@ -2987,10 +2987,14 @@
     // The committed copy is final, so any mermaid fences in it are safe to
     // render now (the live streaming copy stays plain code until this swap).
     hydrateMermaid(div);
-    groupSteps(chat);
-    foldStretches(chat);
+    // Clear the live markers first: foldStretches stops at the live block so it
+    // never folds work the reader is watching, and a message that has just
+    // committed is not live any more. Leaving them set left its reasoning and
+    // its fold outside every stretch.
     currentAssistant = null;
     currentReasoning = null;
+    groupSteps(chat);
+    foldStretches(chat);
   }
 
   // applyLLM renders one live LLM envelope (message_delta, reasoning_delta,
