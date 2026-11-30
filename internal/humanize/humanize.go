@@ -132,6 +132,20 @@ var plainRules = strings.TrimSuffix(plainRulesFile, "\n")
 //   - Australian Government Style Manual: lists,
 //     https://www.stylemanual.gov.au/structuring-content/lists
 //
+// The second-language rules come from ASD-STE100 Simplified Technical English,
+// Issue 9, January 2025, read 30 November 2026:
+//   - ASD-STE100, https://www.asd-ste100.org/ (free copy on request)
+// Rules used: 2.1 (three words in a name), 3.5 (no -ing as a verb or a noun),
+// 4.5 (articles and demonstratives), 5.1 and 6.3 (20 and 25 words), 6.6 (six
+// sentences), 8.1 (no semicolon), 9.3 (phrasal verbs), GR-1 ("that"), GR-2
+// ("with"), GR-5 (false friends). STE was written for aircraft mechanics who
+// read English as a second language.
+//
+// Where STE and the federal guide disagree, the federal guide wins. STE bans
+// contractions, sets the word counts as caps, and puts the condition before the
+// command. This file keeps contractions, reads a count as a signal to reread,
+// and keeps the main clause first. Agreed 30 November 2026.
+//
 // The AI-speak section distills five published lists of machine-writing tells,
 // read 10 November 2026. That section exists because our own rules (short
 // sentences, headings, lists, one idea per line) produce several of the same
