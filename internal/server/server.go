@@ -69,15 +69,22 @@ func renderMarkdown(s string) template.HTML {
 }
 
 // fmtMs renders a duration in milliseconds: tenths of a second below 10s,
-// whole seconds at/above 10s (matching the live client's fmtDur granularity).
+// whole seconds up to 59s, then "1m5s" with the minutes counted on past an
+// hour (72m5s), so a label never stops at 120s. Matches the live client's
+// fmtDur.
 func fmtMs(ms int64) string {
 	if ms <= 0 {
 		return "0s"
 	}
-	if s := float64(ms) / 1000; s < 10 {
-		return fmt.Sprintf("%.1fs", s)
+	tenths := (ms + 50) / 100 // rounded tenths, so 9.96s shows as 10s
+	if tenths < 100 {
+		return fmt.Sprintf("%.1fs", float64(tenths)/10)
 	}
-	return fmt.Sprintf("%ds", (ms+500)/1000)
+	total := (ms + 500) / 1000 // rounded whole seconds
+	if total < 60 {
+		return fmt.Sprintf("%ds", total)
+	}
+	return fmt.Sprintf("%dm%ds", total/60, total%60)
 }
 
 // fmtDur renders a tool-run duration for the view (start..end epoch-ms).

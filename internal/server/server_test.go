@@ -3998,6 +3998,24 @@ func TestGenMetaFormatting(t *testing.T) {
 	if got := fmtMs(12500); got != "13s" {
 		t.Errorf("fmtMs(12500) = %q, want 13s", got)
 	}
+	for _, c := range []struct {
+		ms   int64
+		want string
+	}{
+		{0, "0s"},
+		{450, "0.5s"}, // tenths below 10s
+		{9400, "9.4s"},
+		{9990, "10s"},       // rounds over the tenths line
+		{59400, "59s"},      // last whole second
+		{59500, "1m0s"},     // rounds up over the minute line
+		{65000, "1m5s"},     // the case the labels are for
+		{600000, "10m0s"},   // an exact minute keeps the seconds place
+		{4335000, "72m15s"}, // past an hour, minutes keep counting
+	} {
+		if got := fmtMs(c.ms); got != c.want {
+			t.Errorf("fmtMs(%d) = %q, want %q", c.ms, got, c.want)
+		}
+	}
 }
 
 // TestMessageOutputReachesEnvelopeAndView checks the per-reply output-token

@@ -2265,10 +2265,13 @@
   }
 
   // fmtDur matches the server's reload rendering: tenths below 10s, whole
-  // seconds at/above 10s.
+  // seconds up to 59s, then "1m5s", with minutes counted on past an hour.
   function fmtDur(ms) {
-    const s = ms / 1000;
-    return s < 10 ? s.toFixed(1) + 's' : Math.round(s) + 's';
+    const tenths = Math.round(ms / 100) / 10; // so 9.96s shows as 10s
+    if (tenths < 10) return tenths.toFixed(1) + 's';
+    const total = Math.round(ms / 1000);
+    if (total < 60) return total + 's';
+    return Math.floor(total / 60) + 'm' + (total % 60) + 's';
   }
 
   // --- Folding a reply's tool run ---
@@ -2720,10 +2723,10 @@
       });
   }
 
-  // The elapsed label shows tenths below 10 seconds and whole seconds at and
-  // above it (fmtDur), so the timer ticks only as fast as a label can change:
-  // every 100ms while a run is under 10 seconds, once a second after that. A
-  // long tool then costs a tenth of the wakes.
+  // The elapsed label shows tenths below 10 seconds, whole seconds up to 59,
+  // then "1m5s" (fmtDur), so the timer ticks only as fast as a label can
+  // change: every 100ms while a run is under 10 seconds, once a second after
+  // that. A long tool then costs a tenth of the wakes.
   const TOOL_TICK_FAST = 100;
   const TOOL_TICK_SLOW = 1000;
   const TOOL_TENTHS_MS = 10000;
