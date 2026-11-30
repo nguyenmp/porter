@@ -3559,7 +3559,16 @@
   // Sending a message to an archived session unarchives it server-side; when
   // that happens, flip the page's archive button back to Archive and move the
   // session into the active sidebar list.
+  // Sending a message means the reader wants to watch the answer, so a send
+  // arms follow again: someone who scrolled back to reread something and then
+  // typed a message gets carried along by the reply without pressing the
+  // button first.
   if (form) {
+    form.addEventListener('htmx:beforeRequest', function() {
+      followMode = true;
+      updateFollowButton();
+      if (chat) chat.scrollTop = chat.scrollHeight;
+    });
     form.addEventListener('htmx:afterRequest', function(evt) {
       const d = evt.detail || {};
       if (!d.successful) {
