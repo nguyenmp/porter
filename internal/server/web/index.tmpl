@@ -2394,15 +2394,26 @@
       if (started && (!first || started < first)) first = started;
       if (finished && finished > last) last = finished;
     });
+    // A running tool has not closed its clock yet, so the wall clock counts up
+    // to now, the way the tool's own line does. toolTimerTick re-runs this while
+    // the run is live.
+    const live = Array.prototype.some.call(results, function(r) {
+      return r.dataset.started && !r.dataset.finished;
+    });
+    if (live && Date.now() > last) last = Date.now();
     const wallMs = first && last && last > first ? last - first : 0;
     const n = Math.max(calls, results.length);
-    // One call names its tool: "shell · 0.1s" says more than "1 call" and takes
-    // the same room. A longer run counts instead, since the names would repeat.
-    const firstName = fold.querySelector('.tool-call .tool-name');
-    let line;
-    if (!n) line = 'Reasoning';
-    else if (n === 1 && firstName) line = firstName.textContent;
-    else line = n + (n === 1 ? ' call' : ' calls');
+    // The fold says what it holds: how many tools ran and how many times the
+    // model stopped to think. A tool that has started but not finished is
+    // still running, so the reader knows why the line is not moving yet.
+    const thoughts = fold.querySelectorAll('.reasoning').length;
+    const running = live;
+    const parts = [];
+    if (n) parts.push(n + (n === 1 ? ' tool' : ' tools'));
+    if (thoughts) parts.push(thoughts + (thoughts === 1 ? ' thought' : ' thoughts'));
+    if (!parts.length) parts.push('steps');
+    let line = parts.join(' · ');
+    if (running) line += ' · running';
     const shown = wallMs || toolMs;
     if (shown > 0) line += ' · ' + fmtDur(shown);
     if (failed) line += ' · ' + failed + ' failed';
@@ -2410,7 +2421,7 @@
     // The line shows wall clock, since that is the wait. Both numbers are one
     // hover away, so the tool time is not lost.
     summary.title = wallMs && toolMs
-      ? 'wall clock ' + fmtDur(wallMs) + ' · ' + fmtDur(toolMs) + ' in tools · ' + n + (n === 1 ? ' call' : ' calls')
+      ? 'wall clock ' + fmtDur(wallMs) + ' · ' + fmtDur(toolMs) + ' inside tools'
       : '';
   }
 
@@ -2728,6 +2739,13 @@
       if (formatted !== run.lastShown) {
         run.lastShown = formatted;
         renderResult(run);
+        // The fold above the run counts up with it, so the line never shows a
+        // time that stopped while the tool is still working.
+        const el = run.resultEl;
+        const steps = el && el.closest('.steps');
+        if (steps) updateFoldSummary(steps);
+        const stretch = el && el.closest('.stretch');
+        if (stretch) updateFoldSummary(stretch);
       }
       if (elapsed < TOOL_TENTHS_MS) delay = TOOL_TICK_FAST;
     }
