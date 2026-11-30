@@ -4349,3 +4349,28 @@ func TestViewRendersHistoryInChunks(t *testing.T) {
 		t.Errorf("unbounded view is missing a turn:\n%s", all)
 	}
 }
+
+// TestViewRendersUserMarkdown checks that a user message renders as markdown in
+// history, the same as a reply, and that a newline in it stays a line break. A
+// raw tag in the message must stay inert.
+func TestViewRendersUserMarkdown(t *testing.T) {
+	srv := newTestServer(t, plainLLM())
+	id, _, _ := runOneTurnID(t, srv.URL, "**bold**\nsecond <script>alert(1)</script>")
+
+	resp, err := http.Get(srv.URL + "/api/sessions/" + id + "/view")
+	if err != nil {
+		t.Fatalf("GET view: %v", err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	s := string(body)
+	if !strings.Contains(s, "<strong>bold</strong>") {
+		t.Errorf("user message did not render as markdown:\n%s", s)
+	}
+	if !strings.Contains(s, "<strong>bold</strong><br>") {
+		t.Errorf("user message lost its line break:\n%s", s)
+	}
+	if strings.Contains(s, "<script>") {
+		t.Errorf("user message leaked a raw script tag:\n%s", s)
+	}
+}

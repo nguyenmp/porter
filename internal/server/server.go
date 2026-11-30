@@ -68,6 +68,14 @@ func renderMarkdown(s string) template.HTML {
 	return template.HTML(mdr.Markdown(s))
 }
 
+// renderMarkdownWrapped renders a user message: markdown, with a line break at
+// each newline. The live stream uses the matching markdown-it setting (breaks:
+// true) so a message looks the same whether it streamed in or was rendered
+// from history on load.
+func renderMarkdownWrapped(s string) template.HTML {
+	return template.HTML(mdr.MarkdownWrapped(s))
+}
+
 // fmtMs renders a duration in milliseconds: tenths of a second below 10s,
 // whole seconds up to 59s, then "1m5s" with the minutes counted on past an
 // hour (72m5s), so a label never stops at 120s. Matches the live client's
@@ -249,19 +257,20 @@ func tokenLine(cached, uncached, output int) string {
 }
 
 var templates = template.Must(template.New("").Funcs(template.FuncMap{
-	"nl2br":          nl2br,
-	"renderMarkdown": renderMarkdown,
-	"dur":            fmtDur,
-	"clock":          fmtClock,
-	"toolExitCode":   toolExitCode,
-	"argsSnippet":    argsSnippet,
-	"prettyJSON":     prettyJSON,
-	"toolPurpose":    toolPurpose,
-	"tokenLine":      tokenLine,
-	"contextMeta":    contextMeta,
-	"fmtBytes":       fmtBytes,
-	"genMeta":        genMeta,
-	"imageURL":       imageURL,
+	"nl2br":                 nl2br,
+	"renderMarkdown":        renderMarkdown,
+	"renderMarkdownWrapped": renderMarkdownWrapped,
+	"dur":                   fmtDur,
+	"clock":                 fmtClock,
+	"toolExitCode":          toolExitCode,
+	"argsSnippet":           argsSnippet,
+	"prettyJSON":            prettyJSON,
+	"toolPurpose":           toolPurpose,
+	"tokenLine":             tokenLine,
+	"contextMeta":           contextMeta,
+	"fmtBytes":              fmtBytes,
+	"genMeta":               genMeta,
+	"imageURL":              imageURL,
 }).ParseFS(webFS, "web/*.tmpl"))
 
 // imageURL marks an attached image's location as safe to put in an <img src>.

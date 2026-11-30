@@ -18,6 +18,7 @@ import (
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
+	mdhtml "github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
 )
@@ -31,11 +32,34 @@ var md = goldmark.New(
 	)),
 )
 
+// mdWrapped is the engine for user messages: the same markdown as a reply,
+// plus a line break at the end of each line. A user message is typed as a
+// chat line, so a newline there means a new line on the page. Without hard
+// wraps, markdown would join the lines into one paragraph, and a message that
+// was readable before it became markdown would read as a block of prose.
+var mdWrapped = goldmark.New(
+	goldmark.WithExtensions(extension.GFM),
+	goldmark.WithParserOptions(parser.WithASTTransformers(
+		util.Prioritized(imageLinker{}, 100),
+	)),
+	goldmark.WithRendererOptions(mdhtml.WithHardWraps()),
+)
+
 // Markdown renders markdown text to HTML. On a parse error it falls back to
 // escaped plaintext with line breaks rather than emitting partial markup.
 func Markdown(s string) string {
 	var buf bytes.Buffer
 	if err := md.Convert([]byte(s), &buf); err != nil {
+		return Plaintext(s)
+	}
+	return buf.String()
+}
+
+// MarkdownWrapped renders user markdown to HTML, with a line break at each
+// newline (see mdWrapped). It falls back the same way Markdown does.
+func MarkdownWrapped(s string) string {
+	var buf bytes.Buffer
+	if err := mdWrapped.Convert([]byte(s), &buf); err != nil {
 		return Plaintext(s)
 	}
 	return buf.String()

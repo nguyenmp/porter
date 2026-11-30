@@ -87,3 +87,32 @@ func TestMarkdownKeepsAuthorLinkAroundImage(t *testing.T) {
 		t.Errorf("Markdown forced a new tab on the author's link:\n%s", got)
 	}
 }
+
+// TestMarkdownWrappedKeepsLineBreaks checks that a user message keeps a line
+// break at each newline, so a message typed on several lines reads as several
+// lines after it is rendered.
+func TestMarkdownWrappedKeepsLineBreaks(t *testing.T) {
+	got := MarkdownWrapped("one\ntwo")
+	if !strings.Contains(got, "one<br>\ntwo") {
+		t.Errorf("MarkdownWrapped did not keep the line break:\n%s", got)
+	}
+}
+
+// TestMarkdownWrappedRendersMarkdown checks that a user message gets the same
+// markdown as a reply, and that a raw tag in it stays inert.
+func TestMarkdownWrappedRendersMarkdown(t *testing.T) {
+	got := MarkdownWrapped("**bold** and `code`")
+	if !strings.Contains(got, "<strong>bold</strong>") || !strings.Contains(got, "<code>code</code>") {
+		t.Errorf("MarkdownWrapped did not render markdown:\n%s", got)
+	}
+	inert := MarkdownWrapped("hi <script>alert(1)</script>")
+	if strings.Contains(inert, "<script>") || !strings.Contains(inert, "raw HTML omitted") {
+		t.Errorf("MarkdownWrapped leaked raw HTML: %s", inert)
+	}
+}
+
+func TestMarkdownWrappedEmpty(t *testing.T) {
+	if got := MarkdownWrapped(""); got != "" {
+		t.Errorf("MarkdownWrapped(\"\") = %q, want empty", got)
+	}
+}

@@ -1156,6 +1156,10 @@
   // preserves its newlines (the server ships reasoning as raw text and the
   // client renders it, so there's no goldmark counterpart to match).
   const mdReasoning = window.markdownit({ html: false, linkify: true, breaks: true }).use(window.markdownitTaskLists);
+  // A user message is markdown too, and breaks:true keeps each newline as a
+  // line break. Both settings match the server's renderMarkdownWrapped, so a
+  // user message looks the same streamed and after a reload.
+  const mdUser = window.markdownit({ html: false, linkify: true, breaks: true }).use(window.markdownitTaskLists);
   // Single 100ms timer driving all running tool blocks; cleared when idle.
   let toolTimer = null;
   // Committed messages are replayed by the server whenever the SSE stream
@@ -3003,7 +3007,7 @@
         if (m.role === 'user') {
           currentAssistant = null;
           currentReasoning = null;
-          const uDiv = appendMessage('user', escapeHTML(m.content).replace(/\n/g, '<br>'), m.images);
+          const uDiv = appendMessage('user', mdUser.render(m.content), m.images);
           stampCommitted(uDiv, env.started_at, env.finished_at, false);
           // A user commit marks the start of its turn; the server reports how
           // many turns are still queued behind this one.
