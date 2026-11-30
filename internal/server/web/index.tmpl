@@ -2373,28 +2373,47 @@
     if (!summary) return;
     const calls = fold.querySelectorAll('.tool-call').length;
     const results = fold.querySelectorAll('.tool-result');
-    let ms = 0;
+    let toolMs = 0;
     let failed = 0;
     results.forEach(function(r) {
       const started = Number(r.dataset.started) || 0;
       const finished = Number(r.dataset.finished) || 0;
-      if (started && finished && finished > started) ms += finished - started;
+      if (started && finished && finished > started) toolMs += finished - started;
       const name = r.querySelector('.tool-result-name');
       const text = name ? name.textContent : '';
       // A shell result ends with its exit status, so a non-zero one is a
       // failure. A cancelled or timed-out run says so on its own.
       if (r.dataset.cancelled || r.dataset.timedOut || /exit_code: (?!0\b)/.test(text)) failed++;
     });
+    // Wall clock: first clock in the fold to the last one out. It covers the
+    // thinking the tools do not, which is most of the wait on a long stretch.
+    // Tool time is the sum of each result's own run, so it stays under the
+    // wall clock whenever the model thinks or runs tools one after another.
+    let first = 0;
+    let last = 0;
+    fold.querySelectorAll('[data-started]').forEach(function(n) {
+      const started = Number(n.dataset.started) || 0;
+      const finished = Number(n.dataset.finished) || 0;
+      if (started && (!first || started < first)) first = started;
+      if (finished && finished > last) last = finished;
+    });
+    const wallMs = first && last && last > first ? last - first : 0;
     const n = Math.max(calls, results.length);
-    // One step names its tool: "shell · 0.1s" says more than "1 step" and takes
+    // One call names its tool: "shell · 0.1s" says more than "1 call" and takes
     // the same room. A longer run counts instead, since the names would repeat.
     const firstName = fold.querySelector('.tool-call .tool-name');
     let line = n === 1 && firstName
       ? firstName.textContent
-      : n + (n === 1 ? ' step' : ' steps');
-    if (ms > 0) line += ' · ' + fmtDur(ms);
+      : n + (n === 1 ? ' call' : ' calls');
+    const shown = wallMs || toolMs;
+    if (shown > 0) line += ' · ' + fmtDur(shown);
     if (failed) line += ' · ' + failed + ' failed';
     summary.textContent = line;
+    // The line shows wall clock, since that is the wait. Both numbers are one
+    // hover away, so the tool time is not lost.
+    summary.title = wallMs && toolMs
+      ? 'wall clock ' + fmtDur(wallMs) + ' · ' + fmtDur(toolMs) + ' in tools · ' + n + (n === 1 ? ' call' : ' calls')
+      : '';
   }
 
   // findToolOwner returns the assistant message that owns the most recent batch
