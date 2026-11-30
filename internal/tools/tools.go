@@ -375,6 +375,14 @@ func builtinBody(name string) (string, bool) {
 	return "", false
 }
 
+// IsBuiltinSkill reports whether name resolves to a skill body compiled into
+// the binary. The agent marks such a load Whole so the model-view projection
+// cannot cut it: a skill is a rule set, and half of one is not a rule set.
+func IsBuiltinSkill(name string) bool {
+	_, ok := builtinBody(name)
+	return ok
+}
+
 // stringStream is an io.ReadCloser over an in-memory string.
 type stringStream struct {
 	*strings.Reader

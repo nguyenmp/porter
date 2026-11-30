@@ -501,7 +501,7 @@ func RunTurn(ctx context.Context, client *llm.Client, history []llm.ChatMessage,
 				if strings.TrimSpace(content) == "" {
 					content = NoOutputMarker
 				}
-				meta := recall.Meta(content)
+				meta := resultMeta(c.Name, c.Arguments, content)
 				if emit != nil {
 					env := api.Envelope{Kind: api.KindToolResult, ToolCallID: c.ID, Name: c.Name, Arguments: c.Arguments, StartedAt: startedAt, FinishedAt: finishedAt, Result: content, ToolOutput: meta}
 					if timedOut {
@@ -524,7 +524,7 @@ func RunTurn(ctx context.Context, client *llm.Client, history []llm.ChatMessage,
 			// holds text only, and the model-view projection moves them onto a
 			// user message that follows the turn's tool results.
 			finishToolWithImages := func(content string, images []llm.ImagePart, startedAt, finishedAt int64) error {
-				meta := recall.Meta(content)
+				meta := resultMeta(c.Name, c.Arguments, content)
 				meta.Images = images
 				if emit != nil {
 					emit(api.Envelope{Kind: api.KindToolResult, ToolCallID: c.ID, Name: c.Name, Arguments: c.Arguments, StartedAt: startedAt, FinishedAt: finishedAt, Result: content, ToolOutput: meta})
@@ -629,7 +629,7 @@ func RunTurn(ctx context.Context, client *llm.Client, history []llm.ChatMessage,
 						}
 						continue
 					}
-					meta := recall.Meta(result)
+					meta := resultMeta(c.Name, c.Arguments, result)
 					if emit != nil {
 						emit(api.Envelope{Kind: api.KindToolResult, ToolCallID: c.ID, Name: c.Name, Arguments: c.Arguments, Result: result, ToolOutput: meta})
 					}
@@ -658,13 +658,13 @@ func RunTurn(ctx context.Context, client *llm.Client, history []llm.ChatMessage,
 						final = "(cancelled)"
 					}
 					if emit != nil {
-						emit(api.Envelope{Kind: api.KindToolCancelled, ToolCallID: c.ID, Name: c.Name, Arguments: c.Arguments, StartedAt: startedAt, FinishedAt: finishedAt, Result: final, ToolOutput: recall.Meta(final)})
+						emit(api.Envelope{Kind: api.KindToolCancelled, ToolCallID: c.ID, Name: c.Name, Arguments: c.Arguments, StartedAt: startedAt, FinishedAt: finishedAt, Result: final, ToolOutput: resultMeta(c.Name, c.Arguments, final)})
 					}
 					m := llm.ToolResult(c.ID, final)
 					m.StartedAt = startedAt
 					m.FinishedAt = finishedAt
 					m.Cancelled = true
-					m.ToolOutput = recall.Meta(final)
+					m.ToolOutput = resultMeta(c.Name, c.Arguments, final)
 					if err := commit(m); err != nil {
 						return res, err
 					}
@@ -789,7 +789,7 @@ func RunTurn(ctx context.Context, client *llm.Client, history []llm.ChatMessage,
 						}
 						continue
 					}
-					meta := recall.Meta(result)
+					meta := resultMeta(c.Name, c.Arguments, result)
 					if emit != nil {
 						emit(api.Envelope{Kind: api.KindToolResult, ToolCallID: c.ID, Name: c.Name, Arguments: c.Arguments, Result: result, ToolOutput: meta})
 					}
@@ -818,13 +818,13 @@ func RunTurn(ctx context.Context, client *llm.Client, history []llm.ChatMessage,
 						partial = "(cancelled)"
 					}
 					if emit != nil {
-						emit(api.Envelope{Kind: api.KindToolCancelled, ToolCallID: c.ID, Name: c.Name, Arguments: c.Arguments, StartedAt: startedAt, FinishedAt: finishedAt, Result: partial, ToolOutput: recall.Meta(partial)})
+						emit(api.Envelope{Kind: api.KindToolCancelled, ToolCallID: c.ID, Name: c.Name, Arguments: c.Arguments, StartedAt: startedAt, FinishedAt: finishedAt, Result: partial, ToolOutput: resultMeta(c.Name, c.Arguments, partial)})
 					}
 					m := llm.ToolResult(c.ID, partial)
 					m.StartedAt = startedAt
 					m.FinishedAt = finishedAt
 					m.Cancelled = true
-					m.ToolOutput = recall.Meta(partial)
+					m.ToolOutput = resultMeta(c.Name, c.Arguments, partial)
 					if err := commit(m); err != nil {
 						return res, err
 					}
@@ -1027,7 +1027,7 @@ func RunTurn(ctx context.Context, client *llm.Client, history []llm.ChatMessage,
 					continue
 				}
 				result = noteRepeat(c.Name+"\x00"+c.Arguments, result)
-				meta := recall.Meta(result)
+				meta := resultMeta(c.Name, c.Arguments, result)
 				if emit != nil {
 					emit(api.Envelope{Kind: api.KindToolResult, ToolCallID: c.ID, Name: c.Name, Arguments: c.Arguments, Result: result, ToolOutput: meta})
 				}
@@ -1110,13 +1110,13 @@ func RunTurn(ctx context.Context, client *llm.Client, history []llm.ChatMessage,
 					partial = "(cancelled)"
 				}
 				if emit != nil {
-					emit(api.Envelope{Kind: api.KindToolCancelled, ToolCallID: c.ID, Name: c.Name, Arguments: c.Arguments, StartedAt: startedAt, FinishedAt: finishedAt, Result: partial, ToolOutput: recall.Meta(partial)})
+					emit(api.Envelope{Kind: api.KindToolCancelled, ToolCallID: c.ID, Name: c.Name, Arguments: c.Arguments, StartedAt: startedAt, FinishedAt: finishedAt, Result: partial, ToolOutput: resultMeta(c.Name, c.Arguments, partial)})
 				}
 				m := llm.ToolResult(c.ID, partial)
 				m.StartedAt = startedAt
 				m.FinishedAt = finishedAt
 				m.Cancelled = true
-				m.ToolOutput = recall.Meta(partial)
+				m.ToolOutput = resultMeta(c.Name, c.Arguments, partial)
 				if err := commit(m); err != nil {
 					return res, err
 				}
@@ -1381,4 +1381,33 @@ func readProviderFile(runCtx context.Context, js tools.Provider, path string) (d
 		return nil, "", fmt.Sprintf("error: read_image: %s is not a png, jpeg, gif, or webp picture", path)
 	}
 	return decoded, rd.Path, ""
+}
+
+// resultMeta is the metadata the model view uses for a tool result: recall.Meta
+// plus the marks only the agent can supply. A built-in skill body is marked
+// Whole, because it is a rule set the model has to apply in full, and the
+// 16 KiB head+tail cut would leave it with half of one.
+func resultMeta(name, args, content string) *llm.ToolOutputMeta {
+	m := recall.Meta(content)
+	if wholeResult(name, args) {
+		m.Whole = true
+		m.Truncated = false
+		m.ShownBytes = m.TotalBytes
+	}
+	return m
+}
+
+// wholeResult reports whether a call's result must reach the model whole: a
+// load_skill of a skill whose body is compiled into the binary.
+func wholeResult(name, args string) bool {
+	if name != tools.LoadSkillTool {
+		return false
+	}
+	var in struct {
+		Name string `json:"name"`
+	}
+	if err := json.Unmarshal([]byte(args), &in); err != nil {
+		return false
+	}
+	return tools.IsBuiltinSkill(in.Name)
 }

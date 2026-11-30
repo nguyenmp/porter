@@ -158,6 +158,11 @@ type ToolOutputMeta struct {
 	// when Truncated, else TotalBytes. For a recall (recall_tool_output) result it is
 	// the window size served to the model's context.
 	ShownBytes int `json:"shown_bytes"`
+	// Whole marks a result the model view must show in full, whatever its size:
+	// a built-in skill's body. A skill is a rule set the model has to apply
+	// whole, so cutting it to a head and tail leaves it with half a rule set.
+	// The projection honors it the way it honors Recall.
+	Whole bool `json:"whole,omitempty"`
 	// Recall marks a recall_tool_output result: the window bytes were served to the
 	// model's context for the current turn only, and the persisted/broadcast
 	// copy is a short placeholder rather than the window (the full output
@@ -188,7 +193,7 @@ func (m *ToolOutputMeta) Equal(o *ToolOutputMeta) bool {
 		return m == o
 	}
 	if m.Truncated != o.Truncated || m.TotalBytes != o.TotalBytes || m.ShownBytes != o.ShownBytes ||
-		m.Recall != o.Recall || m.SourceCallID != o.SourceCallID ||
+		m.Whole != o.Whole || m.Recall != o.Recall || m.SourceCallID != o.SourceCallID ||
 		m.Offset != o.Offset || m.MaxBytes != o.MaxBytes {
 		return false
 	}

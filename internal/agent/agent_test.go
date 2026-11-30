@@ -2414,3 +2414,20 @@ func TestRunTurnSpoolReportsABrokenStream(t *testing.T) {
 		t.Errorf("spool_output result = %q, want it to carry %q", committed, lost)
 	}
 }
+
+// TestResultMetaMarksBuiltinSkillWhole checks the one result the model view must
+// not cut: a skill body compiled into the binary. A filesystem skill and any
+// other tool keep the head-and-tail budget.
+func TestResultMetaMarksBuiltinSkillWhole(t *testing.T) {
+	big := strings.Repeat("x", 40000)
+	m := resultMeta(tools.LoadSkillTool, `{"name":"`+humanize.SkillName+`"}`, big)
+	if !m.Whole || m.Truncated || m.ShownBytes != m.TotalBytes || m.TotalBytes != len(big) {
+		t.Errorf("built-in skill load not marked whole: %+v", m)
+	}
+	if m := resultMeta(tools.LoadSkillTool, `{"name":"a-filesystem-skill"}`, big); m.Whole || !m.Truncated {
+		t.Errorf("filesystem skill load marked whole: %+v", m)
+	}
+	if m := resultMeta("shell", `{}`, big); m.Whole || !m.Truncated {
+		t.Errorf("shell result marked whole: %+v", m)
+	}
+}

@@ -7,7 +7,9 @@
 // any byte window of the original output. recall_tool_output results are the one
 // exception to truncation: the window bytes are served to the model's context
 // in full (for the current turn only), while the persisted/broadcast copy is a
-// short placeholder, so the window is never duplicated in the database.
+// short placeholder, so the window is never duplicated in the database. A
+// built-in skill body is the other exception (ToolOutputMeta.Whole): it is a
+// rule set the model has to apply whole, so the projection never cuts it.
 //
 // Truncation is byte-exact: the head is [0, HeadBytes), the tail is the last
 // TailBytes, and recall_tool_output offsets address the raw output bytes, so the head
@@ -126,8 +128,9 @@ func ProjectModelView(msgs []llm.ChatMessage) []llm.ChatMessage {
 			flushImages()
 		}
 		if m.Role == "tool" {
-			if meta := m.ToolOutput; meta != nil && meta.Recall {
-				// recall_tool_output window: keep the full bytes in the model view.
+			if meta := m.ToolOutput; meta != nil && (meta.Recall || meta.Whole) {
+				// recall_tool_output window, or a built-in skill body: keep the
+				// full bytes in the model view whatever the size.
 			} else if !strings.HasPrefix(m.Content, truncationHeaderPrefix) {
 				if m.ToolOutput == nil {
 					// A tool message without metadata (e.g. committed before

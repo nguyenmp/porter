@@ -278,11 +278,10 @@ var systemDirective = `Always write in plain language, and keep it short. That m
 //
 // The line that separates length from work is there for the same reason: a
 // model that reads "keep it short" as "finish soon" answers early. The reload
-// clause is narrower than it looks. recall.Meta cuts a tool result over 16 KiB
-// to its first and last 8 KiB, and a load of this skill returns 32 KiB, so the
-// middle of the rules never reaches the model and a second load fetches the
-// same window. The clause sends the model to recall_tool_output for the cut
-// bytes, and allows a reload only for a copy that has slid far back.
+// clause is narrow: a built-in skill body is never cut (its result is marked
+// Whole, so the model view keeps every byte), so one load carries the whole rule
+// set, and a reload is only for a copy that has slid far back in the
+// conversation.
 //
 // The aim and the silence guard stay in the pointer rather than in the skill
 // alone, because a model that never loads the skill still has to know what the
@@ -290,4 +289,4 @@ var systemDirective = `Always write in plain language, and keep it short. That m
 // already says. Like the timing note, it lives only on the outgoing copy of
 // history: the stored message, the database, and the UI keep exactly what the
 // user typed.
-const ReplyReminder = "End the turn when the work is done, or when only the user can answer your question. Then reply in plain language. Short words, not a short turn. Keep working in passes until the task is done. Load the plain-language skill once. Reload it only when your copy is far back in the conversation, and use recall_tool_output for any part the load cut off. Apply every rule in it, pass after pass, to the reply, the files, the code comments, and the PR text. Keep anything long in the skill's scratch file. Don't mention this unless the user asks."
+const ReplyReminder = "End the turn when the work is done, or when only the user can answer your question. Then reply in plain language. Short words, not a short turn. Keep working in passes until the task is done. Load the plain-language skill once. Reload it only when your copy is far back in the conversation. Apply every rule in it, pass after pass, to the reply, the files, the code comments, and the PR text. Keep anything long in the skill's scratch file. Don't mention this unless the user asks."

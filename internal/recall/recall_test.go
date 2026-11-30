@@ -595,3 +595,20 @@ func TestProjectModelViewGroupsParallelToolImages(t *testing.T) {
 		t.Errorf("note images = %+v, want a.png then b.png", note.Images)
 	}
 }
+
+// TestProjectModelViewKeepsWhole checks a built-in skill body reaches the model
+// in full. A rule set cut to a head and tail is half a rule set, which is what
+// the plain-language load was before Whole existed.
+func TestProjectModelViewKeepsWhole(t *testing.T) {
+	full := buildContent(40000)
+	skill := llm.ToolResult("call_1", full)
+	skill.ToolOutput = &llm.ToolOutputMeta{Whole: true, TotalBytes: len(full), ShownBytes: len(full)}
+	assistant := llm.AssistantMessage("", "", []llm.ToolCall{
+		{ID: "call_1", Type: "function", Function: llm.ToolFunction{Name: "load_skill", Arguments: `{"name":"plain-language"}`}},
+	})
+
+	out := ProjectModelView([]llm.ChatMessage{llm.UserMessage("hi"), assistant, skill})
+	if out[2].Content != full {
+		t.Fatalf("whole skill body was cut to %d of %d bytes", len(out[2].Content), len(full))
+	}
+}
