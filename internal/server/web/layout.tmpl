@@ -105,7 +105,10 @@
 		/* #chat > * pins every direct child at 1000px. That rule carries an id,
 		   so it beats .msg-user's own 68ch cap; restate the cap at the same
 		   weight or the user's words run the full width. */
-		#chat > .msg-user { max-width: 68ch; margin-right: 0; margin-left: auto; }
+		/* The column sits centred inside #chat, so a capped child that pins
+		   itself to an edge of #chat lands outside the column on a wide window.
+		   Both offsets below find the column's edge instead. */
+		#chat > .msg-user { max-width: 68ch; margin-right: max(0px, calc((100% - 1000px) / 2)); margin-left: auto; }
 		/* A reply is the page's content, so it is the darkest text on it. The
 		   reasoning and the tool trace around it stay dim, which is what makes
 		   the reply easy to find when scrolling. */
@@ -380,6 +383,11 @@
 		/* Reasoning is prose too, so it takes the same 68ch measure. #chat > *
 		   sets the 1000px column and carries an id, so the cap needs the id too. */
 		#chat > .reasoning, .reasoning { max-width: 68ch; }
+		/* Reasoning is a direct child of the chat column, so the 68ch cap plus
+		   the column's centring left it sitting to the right of the reply it
+		   belongs to. Pin it to the column's left edge so it stacks with the
+		   text, where the reader expects it. */
+		#chat > .reasoning { margin-left: max(0px, calc((100% - 1000px) / 2)); margin-right: auto; }
 		.reasoning { color: #6b7280; font-style: italic; margin: 0.25rem 0; padding: 0.25rem 0.5rem; border-left: 2px solid #eceef1; }
 		.reasoning-toggle { display: inline-flex; align-items: baseline; cursor: pointer; padding: 0 0.3rem; margin: 0 0.4rem 0 -0.3rem; border-radius: 3px; }
 		.reasoning-toggle:hover { background: #e9e9e9; }

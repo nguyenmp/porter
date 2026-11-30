@@ -2317,7 +2317,12 @@
       if (r.dataset.cancelled || r.dataset.timedOut || /exit_code: (?!0\b)/.test(text)) failed++;
     });
     const n = Math.max(calls, results.length);
-    let line = n + (n === 1 ? ' step' : ' steps');
+    // One step names its tool: "shell · 0.1s" says more than "1 step" and takes
+    // the same room. A longer run counts instead, since the names would repeat.
+    const firstName = fold.querySelector('.tool-call .tool-name');
+    let line = n === 1 && firstName
+      ? firstName.textContent
+      : n + (n === 1 ? ' step' : ' steps');
     if (ms > 0) line += ' · ' + fmtDur(ms);
     if (failed) line += ' · ' + failed + ' failed';
     summary.textContent = line;
