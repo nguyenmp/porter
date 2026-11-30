@@ -18,7 +18,7 @@ GOARCH   := $(if $(filter x86_64,$(UNAME_M)),amd64,arm64)
 # Go sources; the native binary rebuilds when these change
 SRC      := $(shell find cmd internal -name '*.go' -not -name '*_test.go') go.mod go.sum
 
-.PHONY: test vet build server host repl run shell
+.PHONY: test vet deadcode build server host repl run shell
 
 ## test: run the Go test suite in the pinned dev container
 test:
@@ -27,6 +27,10 @@ test:
 ## vet: run go vet in the pinned dev container
 vet:
 	$(GO) vet ./...
+
+## deadcode: report functions no reachable code calls (test code counts as a caller)
+deadcode:
+	$(GO) run golang.org/x/tools/cmd/deadcode@v0.53.0 -test ./...
 
 ## build: build the standalone runnable image (porter:dev)
 build:

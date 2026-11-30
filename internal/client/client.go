@@ -468,14 +468,6 @@ func sameExecContext(have *api.ExecContext, want api.ExecContext) bool {
 	return bytes.Equal(a, b)
 }
 
-// Hosts returns every registered execution host (persistent agents that can
-// provision execution contexts), for the web UI's "new chat on" picker.
-func (c *Client) Hosts(ctx context.Context) (api.HostsResponse, error) {
-	var out api.HostsResponse
-	err := c.doJSON(ctx, http.MethodGet, c.base+api.HostsPath, nil, &out)
-	return out, err
-}
-
 // PostHostContext registers the host's base environment context (system,
 // default working directory, files, skills) with the server, so the "new
 // chat on" picker can show where the host runs. It is called when the host
