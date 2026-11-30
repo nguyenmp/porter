@@ -1332,6 +1332,7 @@
       // Fold each reply's tool run into one line, the same way a committed
       // live turn folds (see groupSteps).
       groupSteps(chat);
+      foldStretches(chat);
       // Restore humanize variant tabs that a /view swap may have wiped: every
       // envelope applied this page load is re-applied against the fresh DOM.
       // Idempotent — tabs already rendered by /view are updated in place.
@@ -1394,6 +1395,7 @@
           hydrateTimes(chat);
           hydrateMermaid(chat);
           groupSteps(chat);
+          foldStretches(chat);
         })
         .catch(function() { loadingOlder = false; });
     }
@@ -1900,7 +1902,9 @@
     if (!el) return;
     stampCommitted(el, run.startedAt, run.finishedAt, run.status === 'cancelled', 0, run.status === 'timed out');
     const fold = el.closest('.steps');
-    if (fold) updateStepsSummary(fold);
+    if (fold) updateFoldSummary(fold);
+    const stretch = el.closest('.stretch');
+    if (stretch) updateFoldSummary(stretch);
   }
   function appendMessage(role, html, images) {
     const div = document.createElement('div');
@@ -2292,14 +2296,68 @@
         sib = sib.nextElementSibling;
         fold.appendChild(move);
       }
-      updateStepsSummary(fold);
+      updateFoldSummary(fold);
     }
   }
 
-  // updateStepsSummary writes the folded line: how many steps, the time they
+  // --- Folding a stretch of a turn ---
+  // A turn interleaves reasoning, tool runs and replies. A stretch with no
+  // reply text in it is plumbing, so it folds as a whole: the reasoning and
+  // each reply's own step fold go inside one line. A reply breaks the stretch
+  // and stays on the page. Nothing folds while it streams — the stretch folds
+  // when the work commits, so the reader still watches it happen.
+  function foldStretches(root) {
+    const scope = root || chat;
+    const kids = Array.prototype.slice.call(scope.children);
+    let run = [];
+    const flush = function() {
+      if (!run.length) return;
+      const nodes = run;
+      run = [];
+      const folds = nodes.filter(function(n) { return n.classList.contains('steps'); });
+      // Nothing to fold: reasoning on its own already collapses to one line,
+      // and wrapping it would only split the turn into fragments.
+      if (!folds.length) return;
+      // One step fold already is the fold. Wrapping it would print the same
+      // count twice, once outside and once in.
+      if (folds.length < 2) return;
+      let wrap = nodes.find(function(n) { return n.classList.contains('stretch'); });
+      if (!wrap) {
+        wrap = document.createElement('details');
+        wrap.className = 'stretch';
+        wrap.innerHTML = '<summary></summary>';
+        nodes[0].before(wrap);
+      }
+      nodes.forEach(function(n) { if (n !== wrap) wrap.appendChild(n); });
+      updateFoldSummary(wrap);
+    };
+    for (const el of kids) {
+      // The live block stays flat: the reader is watching it.
+      if (el === currentAssistant || el === currentReasoning) break;
+      if (el.classList.contains('stretch') ||
+          el.classList.contains('steps') ||
+          el.classList.contains('reasoning') ||
+          STEPS_CHROME.some(function(k) { return el.classList.contains(k); }) ||
+          (el.classList.contains('msg-assistant') && !hasReplyText(el))) {
+        run.push(el);
+        continue;
+      }
+      flush();
+    }
+    flush();
+  }
+
+  // hasReplyText reports whether a reply shows words the reader came for. The
+  // variant tab bar only exists on a reply with content, so it counts too.
+  function hasReplyText(el) {
+    const content = el.querySelector('.msg-content');
+    return (content && content.textContent.trim() !== '') || !!el.querySelector('.variant-tabs');
+  }
+
+  // updateFoldSummary writes the folded line: how many steps, the time they
   // took together, and how many failed. Durations come from each result's
   // server clocks, so the line reads the same before and after a reload.
-  function updateStepsSummary(fold) {
+  function updateFoldSummary(fold) {
     const summary = fold.querySelector(':scope > summary');
     if (!summary) return;
     const calls = fold.querySelectorAll('.tool-call').length;
@@ -2361,7 +2419,7 @@
     const fold = owner.nextElementSibling;
     if (fold && fold.classList.contains('steps')) {
       fold.appendChild(el);
-      updateStepsSummary(fold);
+      updateFoldSummary(fold);
       return;
     }
     let point = owner;
@@ -2875,6 +2933,7 @@
     // render now (the live streaming copy stays plain code until this swap).
     hydrateMermaid(div);
     groupSteps(chat);
+    foldStretches(chat);
     currentAssistant = null;
     currentReasoning = null;
   }
@@ -3241,6 +3300,9 @@
             genMeta(env.generation_ms, env.output || 0);
           chat.appendChild(tokDiv);
         }
+        // The footer ends the turn, so whatever step stretch trailed the last
+        // reply folds now.
+        foldStretches(chat);
         // The session total below the input box is authoritative on the
         // completion marker: set (never add) from the carried totals, so an
         // SSE reconnect replay or an overlap with the page-load baseline can
