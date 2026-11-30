@@ -451,10 +451,13 @@
 		.exec-picker-btn { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.55rem; border: 1px solid #ccc; border-radius: 999px; background: #fff; color: #333; font-size: 0.85em; cursor: pointer; }
 		.exec-picker-btn:hover { background: #f0f0f0; }
 		.exec-caret { font-size: 0.7em; color: #6b7280; }
+		/* Anchor to the button's left edge, not its right: the picker sits at
+		   the left of the row, so a right anchor would push a wide panel off
+		   the left of the screen. */
 		.exec-picker {
 			position: absolute;
 			bottom: calc(100% + 0.4rem);
-			right: 0;
+			left: 0;
 			z-index: 30;
 			min-width: 260px;
 			max-width: min(320px, calc(100vw - 1rem));
@@ -466,7 +469,7 @@
 			max-height: 60vh;
 			overflow-y: auto;
 		}
-		.exec-picker-row { display: block; width: 100%; text-align: left; border: none; background: none; padding: 0.45rem 0.6rem; border-radius: 6px; cursor: pointer; font-size: 0.9em; color: #333; }
+		.exec-picker-row { display: block; width: 100%; box-sizing: border-box; text-align: left; border: none; background: none; padding: 0.45rem 0.6rem; border-radius: 6px; cursor: pointer; font-size: 0.9em; color: #333; }
 		.exec-picker-row:hover { background: #f0f0f0; }
 		.exec-picker-row.active { font-weight: bold; }
 		.exec-picker-row .row-name { display: flex; align-items: center; gap: 0.4rem; }
@@ -577,7 +580,13 @@
 			   names the host, and the path speaks for itself. */
 			.exec-label, .sandbox-label { display: none; }
 			.exec-picker-btn { padding: 0.5rem 0.75rem; font-size: 0.95rem; }
-			.exec-picker { min-width: min(280px, calc(100vw - 1rem)); max-width: calc(100vw - 1rem); }
+			/* A phone has no room beside the button, so the picker becomes a
+			   sheet the width of the context row. It anchors to the row, not
+			   the button: a fixed width from the button would run off one
+			   edge once the button is not at that edge. */
+			.run-bar { position: relative; }
+			.exec-bar { position: static; }
+			.exec-picker { left: 0; right: 0; width: auto; min-width: 0; max-width: none; }
 			.exec-picker-row { padding: 0.7rem 0.6rem; font-size: 1rem; }
 .sandbox-bar { padding: 0; font-size: 1em; }
 			.sandbox-btn { padding: 0.4rem 0.5rem; font-size: 0.9rem; }
