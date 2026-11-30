@@ -3745,7 +3745,7 @@ func TestExecSelectEndpoint(t *testing.T) {
 }
 
 // TestWebRendersExecPicker verifies the chat page renders the execution
-// picker: the "Commands run on" bar below the chat, seeded by the status
+// picker: the "Runs on" bar below the chat, seeded by the status
 // endpoint's registry (local + connected clients with the active id).
 func TestWebRendersExecPicker(t *testing.T) {
 	srv := newTestServer(t, plainLLM())
@@ -3787,7 +3787,7 @@ func TestWebRendersExecPicker(t *testing.T) {
 	body, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
 	page := string(body)
-	for _, want := range []string{"Commands run on", "exec-picker-btn", "exec-picker", "exec/status", "exec/select",
+	for _, want := range []string{"Runs on", "exec-picker-btn", "exec-picker", "exec/status", "exec/select",
 		"new-chat-sandbox", "repo-rows", "add-repo-btn", "repo-options"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("index missing %q in the picker; got:\n%s", want, page[:600])

@@ -96,8 +96,11 @@
 		     and lets the user switch. Seeded from GET /exec/status on page load
 		     (exec_status envelopes are live-only, never replayed), then kept
 		     live by exec_status envelopes. */}}
+		{{/* One quiet row above the composer: where commands run, and the
+		     folder they run in. Both used to take a row of their own. */}}
+		<div class="run-bar">
 		<div id="exec-bar" class="exec-bar">
-			<span class="exec-label">Commands run on</span>
+			<span class="exec-label">Runs on</span>
 			<button type="button" id="exec-picker-btn" class="exec-picker-btn"
 			        aria-haspopup="listbox" aria-expanded="false" title="Choose where commands run">
 				<span id="exec-picker-name">local</span>
@@ -118,6 +121,7 @@
         <span>&#x1F4C2;</span>
     </button>
 </div>
+		</div>
 		<div id="sse-processor"
 		     hx-ext="sse"
 		     sse-connect="/api/sessions/{{.Session}}/stream?since={{.Seq}}"
