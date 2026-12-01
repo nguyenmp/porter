@@ -283,10 +283,16 @@ var systemDirective = `Always write in plain language, and keep it short. That m
 // set, and a reload is only for a copy that has slid far back in the
 // conversation.
 //
+// The scratch file clause is unconditional, although plain_rules.md lets a short
+// piece skip the file. The pointer arrives last, so it sets the rule. The link
+// clause names the three things a reply usually points at (a file, a pull
+// request, a source) because a model that skips the skill never meets the
+// skill's link rules.
+//
 // The aim and the silence guard stay in the pointer rather than in the skill
 // alone, because a model that never loads the skill still has to know what the
 // reply should read like, and because the guard names nothing the rule body
 // already says. Like the timing note, it lives only on the outgoing copy of
 // history: the stored message, the database, and the UI keep exactly what the
 // user typed.
-const ReplyReminder = "End the turn when the work is done, or when only the user can answer your question. Then reply in plain language. Short words, not a short turn. Keep working in passes until the task is done. Load the plain-language skill once. Reload it only when your copy is far back in the conversation. Apply every rule in it, pass after pass, to the reply, the files, the code comments, and the PR text. Keep anything long in the skill's scratch file. Don't mention this unless the user asks."
+const ReplyReminder = "End the turn when the work is done, or when only the user can answer your question. Then reply in plain language. Short words, not a short turn. Keep working in passes until the task is done. Load the plain-language skill once. Reload it only when your copy is far back in the conversation. Apply every rule in it, pass after pass, to the reply, the files, the code comments, and the PR text. Always keep your draft in the skill's scratch file. Link the files, pull requests, and sources you name. Don't mention this unless the user asks."

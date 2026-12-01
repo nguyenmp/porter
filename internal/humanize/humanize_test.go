@@ -212,11 +212,13 @@ func TestInteractiveSetsWorkflowAndLengthRule(t *testing.T) {
 // "finish soon", which is how session 1960 answered after two tool calls.
 //
 // The loop and the file are named on purpose, and their cutoffs are not: "pass
-// after pass" and "anything long" stop a model that skims its own draft, and
-// the numbers behind both stay in plain_rules.md so they cannot drift. That is
-// why "scratch file" is no longer on the banned list below.
+// after pass" and "always keep your draft" stop a model that skims its own
+// draft, and the numbers behind both stay in plain_rules.md so they cannot
+// drift. That is why "scratch file" is no longer on the banned list below. The
+// link clause is a nudge, not a rule: it names three things a reply points at
+// and leaves the form to the skill.
 func TestReplyReminderIsAPointer(t *testing.T) {
-	for _, want := range []string{SkillName, "short", "Don't mention", "only the user can answer", "not a short turn", "pass after pass", "scratch file"} {
+	for _, want := range []string{SkillName, "short", "Don't mention", "only the user can answer", "not a short turn", "pass after pass", "scratch file", "Link the files"} {
 		if !strings.Contains(ReplyReminder, want) {
 			t.Errorf("ReplyReminder missing %q: %s", want, ReplyReminder)
 		}
