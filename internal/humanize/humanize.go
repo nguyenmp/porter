@@ -116,6 +116,11 @@ var plainRules = strings.TrimSuffix(plainRulesFile, "\n")
 // last, because every earlier phase can change a claim, and a check on text that
 // no longer exists proves nothing.
 //
+// One rule in the sentence section is a house rule, agreed 5 December 2026:
+// pair a name with its identifier, because bare identifiers from the same source
+// look alike and a reader cannot tell two of them apart. It sits next to the
+// pronoun rule, and the link rule and the link sweep point back to it.
+//
 // The list, colon, and heading rules also distill five style guides, linked
 // inline where the rule body uses them:
 //   - Google developer documentation style guide: colons
