@@ -121,6 +121,12 @@ var plainRules = strings.TrimSuffix(plainRulesFile, "\n")
 // look alike and a reader cannot tell two of them apart. It sits next to the
 // pronoun rule, and the link rule and the link sweep point back to it.
 //
+// One rule in the plain-word section is a house rule, agreed 11 December 2026:
+// replace a metaphor with the fact it stands for, because a metaphor asks the
+// reader to translate an image, and a reader who reads English as a second
+// language may not take the translation. It sits next to the plain-word rule it
+// extends, and the metaphor sweep makes the check mechanical.
+//
 // The list, colon, and heading rules also distill five style guides, linked
 // inline where the rule body uses them:
 //   - Google developer documentation style guide: colons

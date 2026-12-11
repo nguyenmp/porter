@@ -449,6 +449,29 @@ func TestColonAndPronounRulesInRulesBody(t *testing.T) {
 	}
 }
 
+// TestMetaphorRulesInRulesBody checks the metaphor rules live in the shared
+// rule body (plain_rules.md), so the skill and the background pass both carry
+// them from one copy: replace a metaphor with the fact it stands for, and run
+// a metaphor sweep before finishing. A metaphor reads smoothly and survives a
+// reread, which is why the sweep is mechanical rather than left to the read.
+func TestMetaphorRulesInRulesBody(t *testing.T) {
+	for _, want := range []string{
+		"Replace a metaphor with the fact it stands for",
+		"Run a metaphor sweep",
+	} {
+		if !strings.Contains(plainRules, want) {
+			t.Fatalf("plain_rules.md is missing %q:\n%s", want, plainRules)
+		}
+		for name, prompt := range map[string]string{
+			"Prompt": Prompt(),
+		} {
+			if !strings.Contains(prompt, want) {
+				t.Errorf("%s does not carry %q", name, want)
+			}
+		}
+	}
+}
+
 // TestScorecardRuleInRulesBody checks the scorecard step lives in the shared
 // rule body, next to the loop rule it makes checkable: a writer that has to
 // quote what is left cannot call a text done on a hunch. The step names no
