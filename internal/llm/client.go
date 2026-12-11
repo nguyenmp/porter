@@ -106,7 +106,7 @@ func (c *Client) Stream(ctx context.Context, messages []ChatMessage, tools []Too
 		Tools:         tools,
 		Stream:        true,
 		StreamOptions: &streamOptions{IncludeUsage: true},
-		Reasoning:     &reasoningConfig{Effort: "high"},
+		Reasoning:     &reasoningConfig{Effort: "max"},
 		Provider:      c.cfg.Provider,
 	})
 	if err != nil {
