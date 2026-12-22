@@ -157,6 +157,20 @@ var plainRules = strings.TrimSuffix(plainRulesFile, "\n")
 // command. This file keeps contractions, reads a count as a signal to reread,
 // and keeps the main clause first. Agreed 30 November 2026.
 //
+// The date and time rules distill five dated pages, read 22 December 2026:
+//   - Google developer documentation style guide, "Dates and times",
+//     https://developers.google.com/style/dates-times
+//   - GOV.UK style guide, "Dates" and "Times",
+//     https://www.gov.uk/guidance/style-guide/a-to-z-of-gov-uk-style#dates
+//   - Australian Government Style Manual, "Dates and time",
+//     https://www.stylemanual.gov.au/grammar-punctuation-and-conventions/numbers-and-measurements/dates-and-time
+//   - Microsoft Writing Style Guide, "Date and time terms",
+//     https://learn.microsoft.com/en-us/style-guide/a-z-word-list-term-collections/term-collections/date-time-terms
+//   - CDC Emerging Infectious Diseases, "Dates",
+//     https://wwwnc.cdc.gov/eid/page/dates
+// A written date restates the same value, so the date rule sits beside the
+// preserve rule's "keep every date as given" and does not break it.
+//
 // The AI-speak section distills five published lists of machine-writing tells,
 // read 10 November 2026. That section exists because our own rules (short
 // sentences, headings, lists, one idea per line) produce several of the same
