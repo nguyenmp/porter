@@ -585,13 +585,14 @@ func (d *DB) LoadSession(id int64) (Session, error) {
 	// result set is still open on the one connection).
 	rows.Close()
 	// A stop or a restart can leave an assistant message whose tool calls have
-	// fewer results than calls (see llm.RepairToolCalls). Repair the history
-	// here, on the way out, so every reader gets a paired conversation: the
-	// model's next request, /view, and /api/history. The repair is derived, so
-	// the stored rows stay exactly as they were. It cannot tell a lost result
-	// from one that has not arrived yet, so a caller that can — the session,
-	// which tracks in-flight runs — drops the placeholder for a live call
-	// before rendering (session.Session.dropRunningPlaceholders).
+	// fewer results than calls, and a cut-off stream can leave a call's
+	// arguments unparseable (see llm.RepairToolCalls). Repair the history
+	// here, on the way out, so every reader gets a conversation a provider
+	// accepts: the model's next request, /view, and /api/history. The repair is
+	// derived, so the stored rows stay exactly as they were. It cannot tell a
+	// lost result from one that has not arrived yet, so a caller that can — the
+	// session, which tracks in-flight runs — drops the placeholder for a live
+	// call before rendering (session.Session.dropRunningPlaceholders).
 	s.Messages = repairToolCalls(s.Messages)
 	qrows, err := d.db.Query(
 		`SELECT turn_seq, idx, cached_input, uncached_input, output, error, stopped
@@ -615,13 +616,14 @@ func (d *DB) LoadSession(id int64) (Session, error) {
 	return s, nil
 }
 
-// repairToolCalls gives every tool call in a loaded history a result (see
-// llm.RepairToolCalls). A result the repair inserts was never written and was
-// never on the event stream, so it has no seq: 0 tells the UI it has no bus
-// position.
+// repairToolCalls gives every tool call in a loaded history a result and valid
+// arguments (see llm.RepairToolCalls). A result the repair inserts was never
+// written and was never on the event stream, so it has no seq: 0 tells the UI
+// it has no bus position. A changed assistant message keeps its seq.
 func repairToolCalls(msgs []Message) []Message {
 	return llm.RepairToolCallsWith(msgs,
 		func(m Message) llm.ChatMessage { return m.ChatMessage },
+		func(m Message, c llm.ChatMessage) Message { return Message{Seq: m.Seq, ChatMessage: c} },
 		func(m llm.ChatMessage) Message { return Message{ChatMessage: m} })
 }
 

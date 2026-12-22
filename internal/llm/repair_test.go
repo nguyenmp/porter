@@ -128,6 +128,48 @@ func TestRepairToolCallsIsIdempotent(t *testing.T) {
 	}
 }
 
+func TestRepairToolCallsReplacesInvalidArguments(t *testing.T) {
+	truncated := `{"command":"grep -rn date _pages | head`
+	history := []ChatMessage{
+		UserMessage("check the date format"),
+		AssistantMessage("", "", []ToolCall{
+			{ID: "call_1", Type: "function", Function: ToolFunction{Name: "shell", Arguments: truncated}},
+			{ID: "call_2", Type: "function", Function: ToolFunction{Name: "shell", Arguments: `{"command":"ls"}`}},
+		}),
+		ToolResult("call_1", "error: shell: arguments are not valid JSON (unexpected end of JSON input)"),
+		ToolResult("call_2", "ok"),
+	}
+	got := RepairToolCalls(history)
+	if args := got[1].ToolCalls[0].Function.Arguments; args != "{}" {
+		t.Errorf("invalid arguments = %q, want {}", args)
+	}
+	if args := got[1].ToolCalls[1].Function.Arguments; args != `{"command":"ls"}` {
+		t.Errorf("valid arguments changed: %q", args)
+	}
+	if history[1].ToolCalls[0].Function.Arguments != truncated {
+		t.Errorf("repair changed its input: %q", history[1].ToolCalls[0].Function.Arguments)
+	}
+	// A second run changes nothing.
+	if twice := RepairToolCalls(got); !reflect.DeepEqual(twice, got) {
+		t.Errorf("second repair changed the history")
+	}
+}
+
+func TestRepairToolCallsArgumentsMustBeJSONObject(t *testing.T) {
+	for _, args := range []string{"", "null", "[]", `"a string"`, "42", `{"a":`, "not json"} {
+		history := []ChatMessage{
+			AssistantMessage("", "", []ToolCall{
+				{ID: "call_1", Type: "function", Function: ToolFunction{Name: "shell", Arguments: args}},
+			}),
+			ToolResult("call_1", "error: shell: arguments are not valid JSON"),
+		}
+		got := RepairToolCalls(history)
+		if got[0].ToolCalls[0].Function.Arguments != "{}" {
+			t.Errorf("arguments %q = %q, want {}", args, got[0].ToolCalls[0].Function.Arguments)
+		}
+	}
+}
+
 // row is a ChatMessage with a sequence number, like the database's Message.
 type row struct {
 	Seq uint64
@@ -142,6 +184,7 @@ func TestRepairToolCallsWithKeepsRowData(t *testing.T) {
 	}
 	got := RepairToolCallsWith(rows,
 		func(r row) ChatMessage { return r.Msg },
+		func(r row, m ChatMessage) row { return row{Seq: r.Seq, Msg: m} },
 		func(m ChatMessage) row { return row{Msg: m} })
 
 	want := []uint64{1, 2, 3, 0}
@@ -152,5 +195,26 @@ func TestRepairToolCallsWithKeepsRowData(t *testing.T) {
 		if got[i].Seq != seq {
 			t.Errorf("row %d seq = %d, want %d", i, got[i].Seq, seq)
 		}
+	}
+}
+
+func TestRepairToolCallsWithKeepsSeqWhenArgumentsChange(t *testing.T) {
+	bad := assistantAsking("call_1")
+	bad.ToolCalls[0].Function.Arguments = `{"command":"ls`
+	rows := []row{
+		{Seq: 1, Msg: UserMessage("go")},
+		{Seq: 2, Msg: bad},
+		{Seq: 3, Msg: ToolResult("call_1", "error: shell: arguments are not valid JSON")},
+	}
+	got := RepairToolCallsWith(rows,
+		func(r row) ChatMessage { return r.Msg },
+		func(r row, m ChatMessage) row { return row{Seq: r.Seq, Msg: m} },
+		func(m ChatMessage) row { return row{Msg: m} })
+
+	if got[1].Seq != 2 {
+		t.Errorf("repaired row seq = %d, want 2", got[1].Seq)
+	}
+	if args := got[1].Msg.ToolCalls[0].Function.Arguments; args != "{}" {
+		t.Errorf("arguments = %q, want {}", args)
 	}
 }
