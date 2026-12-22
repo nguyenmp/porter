@@ -108,13 +108,15 @@ func Defs() []llm.Tool {
 }
 
 // DefsForSkills returns the tool schemas for a provider that can load the
-// given skills: the base set (shell + the file editing tools), plus load_skill
-// when at least one skill is known.
+// given skills: the base set (shell, the file editing tools, and the
+// plain-language checker), plus load_skill when at least one skill is known.
 func DefsForSkills(skills []api.Skill) []llm.Tool {
-	// shell plus the file editing tools are the base set every execution
-	// environment can serve; load_skill joins them when skills are known.
+	// shell plus the file editing tools and the plain-language checker are the
+	// base set every execution environment can serve; load_skill joins them
+	// when skills are known.
 	out := []llm.Tool{shellDef()}
 	out = append(out, fileToolDefs()...)
+	out = append(out, checkPlainLanguageDef())
 	if len(skills) > 0 {
 		out = append(out, loadSkillDef(skills))
 	}
@@ -238,6 +240,8 @@ func (d *Dispatcher) run(ctx context.Context, name string, args []byte, dir stri
 		return runLineReplaceDir(args, dir)
 	case StringReplace:
 		return runStringReplaceDir(args, dir)
+	case CheckPlainLanguageTool:
+		return runCheckPlainLanguageDir(args, dir)
 	case LoadSkillTool:
 		return d.runLoadSkill(args)
 	case SpoolWriteTool:

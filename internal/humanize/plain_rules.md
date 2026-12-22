@@ -113,6 +113,7 @@ When you cannot judge a detail, keep it and never ask about it.
 - Cite your sources. When a fact or quote comes from somewhere else, say where, so the reader can check it, and link the web source when you know its address. Skip this for common knowledge and for your own reasoning. Never make up a source.
 - Write link text that says where the link leads, in place of "click here" or "read more". The text is a promise about the page behind it, so make the name match that page and be more specific rather than less. Add a short description when the link needs clarification. A screen reader user who moves through the page by its links gets the same promise.
 - Add a list of sources at the end when the piece cites more than a few things. The list repeats the inline links with full titles and dates, and never replaces them.
+- A link is a full URL with a host, or an `/assets/` path. Anything else, such as a local path or a relative path, is a local path: the UI adds the server host and the link breaks. A file outside git is a code span, not a link. A file in a repo is a GitHub permalink, with a commit in the path. An asset link is the path alone: a host in front of `/assets/` breaks it.
 
 Pick the link form by the surface the reader gets.
 
@@ -155,6 +156,7 @@ The rules above serve the reader. These serve how the text sounds, so where one 
 - Run a metaphor sweep. Read the text for words that paint a picture instead of naming the thing: war (attack a bug), weather (a storm of tickets), illness (healthy code, ailing service), a journey, a race, a family, a body. Reread every hit, and state the fact the picture stands for. Keep the phrase the reader already uses as an ordinary word.
 - Run a label sweep. Search the text for colons, then rewrite every one whose lead-in is a bare label rather than a sentence.
 - Run a link sweep. Read only the link text, top to bottom, and ask of each one whether it says where it leads and sits on the words of the claim. Then check that every later mention of that claim carries its own link, that each identifier in the text, such as a pull request number or an app ID, has a name beside it and a link you can build, and that each link is a link, not a typed URL.
+- Run the check_plain_language tool on the draft, with a file path or the text, and fix each finding it prints. It matches link shapes by pattern, so it catches a wrong host and a local path, not a dead page.
 - Run an AI-speak sweep. Search the text for the words listed above, for two sentences in a row that open the same way, and for an em dash, then rewrite each hit that comes from habit rather than from meaning.
 - Keep track of what each read covered, so a sentence you skipped shows up instead of slipping through.
 

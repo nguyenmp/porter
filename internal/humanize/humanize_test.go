@@ -532,3 +532,22 @@ func TestConcisenessPushInRulesBody(t *testing.T) {
 		}
 	}
 }
+
+// TestCheckPlainLanguageRuleInRulesBody checks the rule that a local file is a
+// code span and a repo file is a GitHub permalink, plus the pointer to the
+// check_plain_language tool, live in the shared rule body. The link checker and
+// the rule text must agree, so the test pins both phrases.
+func TestCheckPlainLanguageRuleInRulesBody(t *testing.T) {
+	for _, want := range []string{
+		"GitHub permalink",
+		"code span, not a link",
+		"check_plain_language",
+	} {
+		if !strings.Contains(plainRules, want) {
+			t.Fatalf("plain_rules.md is missing %q:\n%s", want, plainRules)
+		}
+		if !strings.Contains(Prompt(), want) {
+			t.Errorf("Prompt does not carry %q", want)
+		}
+	}
+}
