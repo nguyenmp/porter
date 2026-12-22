@@ -1,0 +1,39 @@
+package humanize
+
+import "testing"
+
+// TestCheckFocus covers the focus checks that list places to read again: a
+// short colon lead-in, a negation word, a run-in label, a numeric date, and a
+// paragraph whose sentences open the same way.
+func TestCheckFocus(t *testing.T) {
+	cases := []struct {
+		name string
+		text string
+		want string
+	}{
+		{"short colon lead", "Note: this is a label.", "colon after a short lead-in"},
+		{"long colon lead ok", "Take these steps: alpha beta.", ""},
+		{"negation not", "we do not ship it.", `negation word "not"`},
+		{"negation without", "we ship without tests.", `negation word "without"`},
+		{"run-in label", "- **Backups:** run nightly\n", "run-in label"},
+		{"ordinal date", "the date was 4th June.", "ordinal date"},
+		{"numeric date", "due on 12/22/2026.", "numeric date"},
+		{"iso date", "filed 2026-12-22 for review.", "ISO date"},
+		{"repeated openings", "The fox ran. The owl slept. The bat flew.", `sentences open with "the"`},
+		{"repeated openings in list ok", "- The fox ran\n- The owl slept\n- The bat flew\n", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := Check(c.text)
+			if c.want == "" {
+				if len(got) != 0 {
+					t.Fatalf("Check(%q) = %+v, want no findings", c.text, got)
+				}
+				return
+			}
+			if !hasFinding(got, c.want) {
+				t.Errorf("Check(%q) = %+v, want a finding containing %q", c.text, got, c.want)
+			}
+		})
+	}
+}

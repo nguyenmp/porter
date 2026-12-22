@@ -156,7 +156,7 @@ The rules above serve the reader. These serve how the text sounds, so where one 
 - Run a metaphor sweep. Read the text for words that paint a picture instead of naming the thing: war (attack a bug), weather (a storm of tickets), illness (healthy code, ailing service), a journey, a race, a family, a body. Reread every hit, and state the fact the picture stands for. Keep the phrase the reader already uses as an ordinary word.
 - Run a label sweep. Search the text for colons, then rewrite every one whose lead-in is a bare label rather than a sentence.
 - Run a link sweep. Read only the link text, top to bottom, and ask of each one whether it says where it leads and sits on the words of the claim. Then check that every later mention of that claim carries its own link, that each identifier in the text, such as a pull request number or an app ID, has a name beside it and a link you can build, and that each link is a link, not a typed URL.
-- Run the check_plain_language tool on the draft, with a file path or the text, and fix each finding it prints. It checks links, counts, and wordy phrases by pattern, so it cannot judge a dead page or a clearer sentence.
+- Run the check_plain_language tool on the draft, with a file path or the text, and fix each finding it prints. It checks links, counts, wordy phrases, and places to reread by pattern, so it cannot judge a dead page or a clearer sentence.
 - Run an AI-speak sweep. Search the text for the words listed above, for two sentences in a row that open the same way, and for an em dash, then rewrite each hit that comes from habit rather than from meaning.
 - Keep track of what each read covered, so a sentence you skipped shows up instead of slipping through.
 

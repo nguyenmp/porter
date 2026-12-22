@@ -129,6 +129,7 @@ func checkProse(lines []string, fenced []bool) []Finding {
 	out = append(out, checkSentenceLength(clean)...)
 	out = append(out, checkParagraphs(clean, fenced)...)
 	out = append(out, checkListNesting(clean, fenced)...)
+	out = append(out, checkFocus(clean, fenced)...)
 	return out
 }
 
