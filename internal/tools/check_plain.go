@@ -11,8 +11,8 @@ import (
 )
 
 // CheckPlainLanguageTool is the model-facing name of the plain-language
-// checker. It scans a draft for link problems by pattern; later checks (word
-// counts, the word table) join the same tool.
+// checker. It scans a draft for link problems, counts, and wordy phrases by
+// pattern.
 const CheckPlainLanguageTool = "check_plain_language"
 
 // checkPlainLanguageDef is the model-facing definition of check_plain_language.
@@ -23,8 +23,9 @@ func checkPlainLanguageDef() llm.Tool {
 		Type: "function",
 		Function: llm.Function{
 			Name: CheckPlainLanguageTool,
-			Description: "Check a draft for plain-language link problems by pattern. Pass a file path or text, not both. " +
-				"Each finding gives the line number and the fix. It reads no git history and makes no network calls.",
+			Description: "Check a draft for plain-language problems by pattern: bad links, over-long sentences and paragraphs, " +
+				"em dashes, wordy phrases, and AI-speak words. Pass a file path or text, not both. " +
+				"Each finding gives the line number and a fix. It reads no git history and makes no network calls.",
 			Parameters: map[string]any{
 				"type": "object",
 				"properties": map[string]any{
@@ -74,7 +75,7 @@ func runCheckPlainLanguageDir(args []byte, dir string) (io.ReadCloser, error) {
 	var b strings.Builder
 	findings := humanize.Check(text)
 	if len(findings) == 0 {
-		b.WriteString("no link problems found\n")
+		b.WriteString("no problems found\n")
 	}
 	for _, f := range findings {
 		fmt.Fprintf(&b, "line %d: %s\n", f.Line, f.Message)

@@ -81,7 +81,9 @@ func Prompt() string { return systemPrompt + interactiveSuffix }
 // AI-speak section distills published lists of machine-writing tells. The
 // Sources block below names every one, so prompt edits stay anchored in the
 // source material rather than in memory. It condenses the guidance into one
-// LLM-request-sized block with no web fetches.
+// LLM-request-sized block with no web fetches. The word table and the
+// transition-word table live in plain_words.md, embedded beside it so the skill
+// stays short and the checker reads them.
 //
 //go:embed plain_rules.md
 var plainRulesFile string

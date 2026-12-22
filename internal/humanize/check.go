@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -28,19 +29,40 @@ var (
 	fileExt = regexp.MustCompile(`\.[A-Za-z0-9]{1,8}$`)
 )
 
-// Check scans markdown text for link problems and returns them in line order.
-// It is a pattern check only: it reads the link strings, not git or the
-// network, so it catches a wrong shape, not a dead page.
+// Check scans markdown text for plain-language problems and returns them in
+// line order. The checks are pattern checks only: they read the text, not git
+// or the network, so they catch a wrong shape, not a dead page.
 func Check(text string) []Finding {
-	var out []Finding
-	fenced := false
-	for i, line := range strings.Split(text, "\n") {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
-			fenced = !fenced
+	lines := strings.Split(text, "\n")
+	fenced := fencedLines(lines)
+	out := checkLinks(lines, fenced)
+	out = append(out, checkProse(lines, fenced)...)
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Line < out[j].Line })
+	return out
+}
+
+// fencedLines marks the lines inside a fenced code block, and the fence lines
+// themselves, so no check reads code as prose.
+func fencedLines(lines []string) []bool {
+	fenced := make([]bool, len(lines))
+	in := false
+	for i, line := range lines {
+		t := strings.TrimSpace(line)
+		if strings.HasPrefix(t, "```") || strings.HasPrefix(t, "~~~") {
+			in = !in
+			fenced[i] = true
 			continue
 		}
-		if fenced {
+		fenced[i] = in
+	}
+	return fenced
+}
+
+// checkLinks runs the link checks on every markdown link destination.
+func checkLinks(lines []string, fenced []bool) []Finding {
+	var out []Finding
+	for i, line := range lines {
+		if fenced[i] {
 			continue
 		}
 		line = codeSpan.ReplaceAllString(line, "")
