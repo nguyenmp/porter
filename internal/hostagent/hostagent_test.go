@@ -625,3 +625,79 @@ func TestPostContextStopsWhenConnectionEnds(t *testing.T) {
 		t.Fatalf("posts = %d after the connection ended, want at most 1", got)
 	}
 }
+
+// TestOfferReconnectsBeforeDeleting proves offer reconnects every kept
+// sandbox before it deletes any refused folder. The refused folder is listed
+// first in the server's answer: the old code deleted it before moving on to
+// the kept sandbox, and the kept sandbox waited for the delete to finish.
+func TestOfferReconnectsBeforeDeleting(t *testing.T) {
+	worktrees := t.TempDir()
+	keptID := "mac-provider-1"
+	refusedID := "mac-provider-2"
+	for _, id := range []string{keptID, refusedID} {
+		if err := os.MkdirAll(filepath.Join(worktrees, id), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	refusedDir := filepath.Join(worktrees, refusedID)
+
+	var mu sync.Mutex
+	refusedExistedAtAttach := false
+	holdExec := make(chan struct{})
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/hosts/", func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(api.SandboxOfferResponse{Verdicts: []api.SandboxVerdict{
+			{ProviderID: refusedID}, // refused, listed first
+			{ProviderID: keptID, Keep: true, SessionID: "session_1"},
+		}})
+	})
+	mux.HandleFunc("/api/sessions/", func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == "POST" && strings.HasSuffix(r.URL.Path, "/exec/context"):
+			_, err := os.Stat(refusedDir)
+			mu.Lock()
+			refusedExistedAtAttach = err == nil
+			mu.Unlock()
+			w.WriteHeader(http.StatusOK)
+		case r.Method == "GET" && strings.HasSuffix(r.URL.Path, "/exec"):
+			w.Header().Set("Content-Type", "application/x-ndjson")
+			w.WriteHeader(http.StatusOK)
+			w.(http.Flusher).Flush()
+			<-holdExec
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	})
+	ts := httptest.NewServer(mux)
+	defer ts.Close()
+	defer close(holdExec)
+
+	p := &provisioner{
+		c:         client.New(ts.URL),
+		hostID:    "mac",
+		worktrees: worktrees,
+		serves:    map[string]*serveState{},
+		mcp:       mcp.New(nil),
+	}
+	p.offer(context.Background())
+
+	// The kept sandbox was reconnected, and the refused folder still existed
+	// while that happened.
+	p.mu.Lock()
+	_, serving := p.serves[keptID]
+	p.mu.Unlock()
+	if !serving {
+		t.Error("kept sandbox was not reconnected")
+	}
+	mu.Lock()
+	existed := refusedExistedAtAttach
+	mu.Unlock()
+	if !existed {
+		t.Error("refused folder was deleted before the kept sandbox reconnected")
+	}
+	// The refused folder was deleted after the reconnect.
+	if _, err := os.Stat(refusedDir); !os.IsNotExist(err) {
+		t.Errorf("refused folder %q still exists after offer", refusedDir)
+	}
+}

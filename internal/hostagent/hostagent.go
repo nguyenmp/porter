@@ -115,11 +115,16 @@ func Run(ctx context.Context, cfg config.ClientConfig) error {
 	// config must not take down the execution host.
 	hub := mcp.New(nil)
 	if home, err := os.UserHomeDir(); err == nil {
-		hub, err = mcp.Load(filepath.Join(home, ".porter", "porter.mcp.json"), nil)
+		mcpPath := filepath.Join(home, ".porter", "porter.mcp.json")
+		log.Printf("execution host: loading MCP servers from %s", mcpPath)
+		started := time.Now()
+		hub, err = mcp.Load(mcpPath, nil)
 		if err != nil {
 			log.Printf("execution host: mcp config: %v (continuing without host MCP servers)", err)
 			hub = mcp.New(nil)
 		}
+		log.Printf("execution host: MCP load finished in %s (%d server(s))",
+			time.Since(started).Round(time.Millisecond), len(hub.Names()))
 	}
 	// Keep OAuth tokens alive while the host runs. Some servers issue a refresh
 	// token that lives hours, not days, and a token is otherwise refreshed only
@@ -505,14 +510,16 @@ func (p *provisioner) serve(ctx context.Context, sessionID, providerID string, d
 
 // offer lists the sandbox folders found on disk (minus the ones already being
 // served) and asks the server which still belong to live chats. Kept folders
-// are reconnected to their chats (attach); refused folders are cleaned up
-// (gc). It is called on every (re)connect and is idempotent, so a reconnect
-// storm or a server restart that wiped the offer's answer just re-offers. If
-// the server cannot answer (down, or this host id not registered), every
-// folder is kept: nothing is deleted on a guess.
+// are reconnected to their chats first, so chats come back before any cleanup
+// starts; refused folders are cleaned up after, one at a time. It is called on
+// every (re)connect and is idempotent, so a reconnect storm or a server restart
+// that wiped the offer's answer just re-offers. If the server cannot answer
+// (down, or this host id not registered), every folder is kept: nothing is
+// deleted on a guess.
 func (p *provisioner) offer(ctx context.Context) {
 	p.offerMu.Lock()
 	defer p.offerMu.Unlock()
+	started := time.Now()
 	entries, err := os.ReadDir(p.worktrees)
 	if err != nil {
 		log.Printf("execution host: offer: no sandbox root yet (%v)", err)
@@ -533,6 +540,7 @@ func (p *provisioner) offer(ctx context.Context) {
 	if len(providers) == 0 {
 		return
 	}
+	log.Printf("execution host: offer: %d sandbox folder(s) on disk", len(providers))
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	verdicts, err := p.c.OfferSandboxes(ctx, p.hostID, providers)
@@ -540,19 +548,63 @@ func (p *provisioner) offer(ctx context.Context) {
 		log.Printf("execution host: offer failed (%v); keeping all sandboxes", err)
 		return
 	}
+	var kept []api.SandboxVerdict
+	var refused []string
 	for _, v := range verdicts {
 		if v.Keep && v.SessionID == "" {
 			log.Printf("execution host: offer: keep %s without a session id; refusing to attach", v.ProviderID)
 			continue
 		}
 		if v.Keep {
-			if err := p.attach(v.SessionID, v.ProviderID); err != nil {
-				log.Printf("execution host: reconnect sandbox %s: %v", v.ProviderID, err)
-			}
+			kept = append(kept, v)
 			continue
 		}
-		p.gc(v.ProviderID)
+		refused = append(refused, v.ProviderID)
 	}
+	log.Printf("execution host: offer: %d kept, %d refused (server answered in %s)",
+		len(kept), len(refused), time.Since(started).Round(time.Millisecond))
+	// Reconnect every kept sandbox before any delete starts: a refused folder's
+	// delete runs git worktree remove, which can take a while, and a kept folder
+	// after it would wait for it.
+	attached := p.attachKept(kept)
+	// Delete the refused folders after the reconnects, one at a time: two
+	// folders from the same repo must not run git worktree prune at once.
+	for _, providerID := range refused {
+		p.gc(providerID)
+	}
+	log.Printf("execution host: offer: done in %s (%d reconnected, %d refused folders handled)",
+		time.Since(started).Round(time.Millisecond), attached, len(refused))
+}
+
+// attachLimit is the most kept sandboxes that reconnect at once. Each attach
+// posts a context over the network, so a few in parallel cut startup time
+// without flooding the server.
+const attachLimit = 4
+
+// attachKept reconnects every kept sandbox to its chat, up to attachLimit at a
+// time, and returns how many reconnected.
+func (p *provisioner) attachKept(kept []api.SandboxVerdict) int {
+	var mu sync.Mutex
+	attached := 0
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, attachLimit)
+	for _, v := range kept {
+		wg.Add(1)
+		go func(v api.SandboxVerdict) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			if err := p.attach(v.SessionID, v.ProviderID); err != nil {
+				log.Printf("execution host: reconnect sandbox %s: %v", v.ProviderID, err)
+				return
+			}
+			mu.Lock()
+			attached++
+			mu.Unlock()
+		}(v)
+	}
+	wg.Wait()
+	return attached
 }
 
 // attach reconnects an existing sandbox folder to the chat it belongs to: it
@@ -563,6 +615,7 @@ func (p *provisioner) offer(ctx context.Context) {
 // chat resumes automatically (RegisterExec activates the provider). Idempotent:
 // a folder already being served is a no-op.
 func (p *provisioner) attach(sessionID, providerID string) error {
+	started := time.Now()
 	dir := filepath.Join(p.worktrees, providerID)
 	p.mu.Lock()
 	if _, ok := p.serves[providerID]; ok {
@@ -619,7 +672,8 @@ func (p *provisioner) attach(sessionID, providerID string) error {
 	}
 	disp := tools.NewDispatcherWithSkills(env.Skills)
 	go p.serve(sctx, sessionID, providerID, disp, env, dir)
-	log.Printf("execution host: reconnected session %s to sandbox %s", sessionID, providerID)
+	log.Printf("execution host: reconnected session %s to sandbox %s in %s",
+		sessionID, providerID, time.Since(started).Round(time.Millisecond))
 	return nil
 }
 
@@ -631,6 +685,7 @@ func (p *provisioner) attach(sessionID, providerID string) error {
 // are ever touched, and a folder being served is never refused (offer skips
 // it), so this cannot delete a live sandbox.
 func (p *provisioner) gc(providerID string) {
+	started := time.Now()
 	dir := filepath.Join(p.worktrees, providerID)
 	p.mu.Lock()
 	if _, serving := p.serves[providerID]; serving {
@@ -641,10 +696,12 @@ func (p *provisioner) gc(providerID string) {
 	if _, err := os.Stat(dir); err != nil {
 		return // already gone
 	}
+	log.Printf("execution host: removing refused sandbox %s", providerID)
 	for repo := range removeSandboxEntry(dir, true) {
 		pruneRepoWorktrees(repo)
 	}
-	log.Printf("execution host: removed refused sandbox %s", providerID)
+	log.Printf("execution host: removed refused sandbox %s in %s",
+		providerID, time.Since(started).Round(time.Millisecond))
 }
 
 // hubSummary renders a hub's servers as reported metadata, tagged with the
