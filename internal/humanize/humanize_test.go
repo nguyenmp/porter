@@ -218,7 +218,7 @@ func TestInteractiveSetsWorkflowAndLengthRule(t *testing.T) {
 // link clause is a nudge, not a rule: it names three things a reply points at
 // and leaves the form to the skill.
 func TestReplyReminderIsAPointer(t *testing.T) {
-	for _, want := range []string{SkillName, "short", "Don't mention", "only the user can answer", "not a short turn", "pass after pass", "scratch file", "Link the files"} {
+	for _, want := range []string{SkillName, "short", "Don't mention", "only the user can answer", "not a short turn", "pass after pass", "scratch file", "check_plain_language", "Link the files"} {
 		if !strings.Contains(ReplyReminder, want) {
 			t.Errorf("ReplyReminder missing %q: %s", want, ReplyReminder)
 		}
