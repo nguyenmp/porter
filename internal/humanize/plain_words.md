@@ -88,6 +88,7 @@
 | expiration | end |
 | facilitate | ease, help |
 | failed to | did not |
+| falls out of | follows from |
 | feasible | can be done, workable |
 | females | women |
 | finalize | complete, finish |
@@ -254,3 +255,13 @@
 | Contrasting | but, however, on the other hand, still |
 | Summing up | to sum up, in short, in conclusion |
 | Sequencing | first, second, then, next, finally |
+
+## Watch words
+
+Words that can be a metaphor. A hit is a check, not a fix.
+
+| Watch word | Can mean |
+| --- | --- |
+| goes, went, gone | is removed |
+| clears, cleared, clearing | fixes |
+| carry, carries, carried, carrying | has, holds |

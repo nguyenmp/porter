@@ -1,6 +1,6 @@
 Visual design means an average reader gets the point from a glance, before reading a caption. It covers figures, diagrams, screenshots, tables, slides, posters, and the style layer of a page. It is not decoration, and it is not a brand system.
 
-When two rules disagree, the rule that helps the reader understand wins. A test beats a preference. No single cue carries meaning alone.
+When two rules disagree, the rule that helps the reader understand wins. A test beats a preference. No single cue means anything alone.
 
 These four phases set the order of an edit:
 1. Condense. Cut the decoration and every mark that repeats another: the second gridline set, borders, shadows, 3D, and a legend that direct labels replace.
@@ -26,7 +26,7 @@ These four phases set the order of an edit:
 - Readers judge position on a common scale most accurately, then length, then angle, then area, then color. Pick the encoding by the comparison the reader has to make. (Cleveland and McGill, "Graphical Perception", 1984)
 - A length or an area starts at zero. A truncated axis makes a small change look large.
 - One axis, one unit. Never two y-axes on one frame.
-- Say what every mark is compared against. "Carries more" needs the thing it carries more than.
+- Say what every mark is compared against. "Weighs more" needs the thing it weighs more than.
 
 ## Label directly
 - Label the mark, not a legend, so the reader never looks a name up. A legend earns its place only when labels would collide. (NN/g, "Clutter-Free"; Mass.gov data visualization guidance)
@@ -70,7 +70,7 @@ These four phases set the order of an edit:
 ## Check your work
 - Read the artifact at four scopes, widest first: whole surface, group, mark, label.
 - Squint at it. Whatever still reads is what the eye finds first, and that must be the point.
-- Desaturate it. If the meaning disappears, color was carrying it alone.
+- Desaturate it. If the meaning disappears, color was doing the work alone.
 - Read only the titles. They should say the argument without the data.
 - Shrink it to phone width, then to a thumbnail. If the point dies at either size, the figure is too busy.
 - Follow the export. Check the PNG at the size the reader gets, the print in grayscale, and any copy pasted into a slide.

@@ -4,11 +4,11 @@ Write for the person who picks the work up next, not for the person who did
 it. They did not sit in this session and cannot read the conversation.
 Everything they know about the work comes from your summary.
 
-The repo shows what we did. The conversation shows why. Carry over what the
-next person cannot look up. Skip what they can read in the code, the docs, or
-the ticket.
+The repo shows what we did. The conversation shows why. Pass on what the next
+person cannot look up. Skip what they can read in the code, the docs, or the
+ticket.
 
-## The sandbox goes away
+## The sandbox is temporary
 
 Porter releases the sandbox when the chat is archived or the environment is
 rebuilt. The next person may be on another machine. Save what would be lost
@@ -17,7 +17,7 @@ before you write:
 - Uncommitted work: run `git status` in each repo, list it, and propose the
   commit and push. Ask before you push: the repo may be public.
 - A repo with no remote: offer a patch or bundle.
-- What git can't carry: installed tools, servers, data, credentials, background
+- What git can't store: installed tools, servers, data, credentials, background
   jobs, `.porter/` files, and asset links, which expire with the session. Give
   steps to rebuild, not paths.
 

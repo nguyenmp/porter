@@ -156,7 +156,7 @@ transport is future work.
 - Show both cached and uncached estimates where behavior is hard to predict; pull prices from upstream (OpenRouter, etc)
 - Keep the hidden thought token out of resubmission
 - Trim large tool call output in the model's view only: a tool result larger than 1.5 KB is sent to the model as a head + tail slice with a size header, and a `read_output(call_id, offset, max_bytes)` tool loads any byte window of the original (omit `max_bytes` to read the rest in one call). The full output is still stored in History and rendered in the UI — frontend and DB hold the full data; only the model's context is trimmed. A `tool_output` metadata field (total_bytes, shown_bytes, truncated, recall) rides on the committed message and the bus so the UI can render a badge, and `read_output` results are persisted as a short placeholder so the window bytes are never duplicated in the database. *(Future: drop full output from History once the model has read it, with `read_output` served from the DB.)*
-- **Spooling tool output to files** — a `spool_output(call_id, path?)` tool (agent-served like recall, declared on every request) saves a tool result's full bytes to a file on the active execution provider, so the model can process output with `shell` (grep/jq/sed) and the file tools instead of paging it through context. The agent looks the result up in History and asks the provider to write it via a private `_porter_spool_write` tool, so the file lands on whatever provider is active (old turns, server-side MCP results, and handoffs all work — the source result just has to be in the conversation). Path is optional: the default is `.porter/out/<call_id>` under the working directory; the result reports the resolved absolute path. The bytes are written verbatim — a raw mirror of the committed result, no exit-code line stripped — so the file and History can never drift. The model view nudges toward it: truncated results (>16 KB) carry a spool clause in their truncation header next to the recall hint, and fully-shown results ≥1 KB (probably data, not prose) get a one-line footer hint — except outputs that are already on disk or prose (`read_with_line_numbers`, the edit tools, `load_skill`). *(Future: once a result is spooled, drop the head+tail copy from the model view; the file becomes the cheap copy and recall stays the fallback.)*
+- **Spooling tool output to files** — a `spool_output(call_id, path?)` tool (agent-served like recall, declared on every request) saves a tool result's full bytes to a file on the active execution provider, so the model can process output with `shell` (grep/jq/sed) and the file tools instead of paging it through context. The agent looks the result up in History and asks the provider to write it via a private `_porter_spool_write` tool, so the file lands on whatever provider is active (old turns, server-side MCP results, and handoffs all work — the source result just has to be in the conversation). Path is optional: the default is `.porter/out/<call_id>` under the working directory; the result reports the resolved absolute path. The bytes are written verbatim — a raw mirror of the committed result, no exit-code line stripped — so the file and History can never drift. The model view nudges toward it: truncated results (>16 KB) have a spool clause in their truncation header next to the recall hint, and fully-shown results ≥1 KB (probably data, not prose) get a one-line footer hint — except outputs that are already on disk or prose (`read_with_line_numbers`, the edit tools, `load_skill`). *(Future: once a result is spooled, drop the head+tail copy from the model view; the file becomes the cheap copy and recall stays the fallback.)*
 - Concurrent compaction to reduce chat history, with long term recall like `read_output` but for memory
 
 ### Performance
@@ -215,14 +215,14 @@ The server owns conversation state, and since the SQLite-backed history roadmap 
 
 Every message lives in `porter.db`, and the `history-search` skill teaches the agent to query it, so "find the chat where we set up the Caddy rule" works. The skill is compiled into the binary like the plain-language prompt, and it is the whole feature: no search tool, no endpoint, no Go query code.
 
-The index is what makes it useful. Message text carries a full-text index (an FTS5 table, `messages_fts`) that the server keeps in step as messages arrive. Without it, a common word means ordering tens of thousands of rows by recency; with it, the agent ranks the hits with `bm25()` and prints a short excerpt from `snippet()`. The size is what makes that matter: 205,000 messages hold 750 MB of text, and "port" alone matches 50,501 of them.
+The index is what makes it useful. Message text has a full-text index (an FTS5 table, `messages_fts`) that the server keeps in step as messages arrive. Without it, a common word means ordering tens of thousands of rows by recency; with it, the agent ranks the hits with `bm25()` and prints a short excerpt from `snippet()`. The size is what makes that matter: 205,000 messages hold 750 MB of text, and "port" alone matches 50,501 of them.
 
 The skill always opens the file with `sqlite3 -readonly`, because it is the live database behind the chat. Commands run inside the server's container, so the path is `/data/porter.db`. A chat whose commands run on another machine, such as a laptop sandbox, has no such file, and the skill tells the user to switch that chat's execution environment to local.
 
 ### Archiving sessions
 
 The web sidebar keeps every session in one list, newest first. To keep the
-list focused on what's still relevant, the chat page carries an **Archive**
+list focused on what's still relevant, the chat page has an **Archive**
 button (top-right, always visible) for the current session. Archiving folds the
 session into a collapsible **Archived** folder below the active list — collapsed
 by default, with a count in its header so the folder's contents stay
@@ -250,7 +250,7 @@ and a chat that lost its sandbox when it was archived. Archiving a chat
 releases its environment so the repo does not collect abandoned worktrees, and
 unarchiving only brings the local folder back — a host sandbox needs a rebuild.
 
-The backend surface is `POST /api/sessions/{id}/sandbox`. Its body carries a
+The backend surface is `POST /api/sessions/{id}/sandbox`. Its body has a
 `host` (empty or `"local"` for the server-local folder) and, for a host build,
 optional `repos` — the same shape as a create request. A host build that fails
 returns the reason, so you know the environment is not there yet.
@@ -258,7 +258,7 @@ returns the reason, so you know the environment is not there yet.
 ### Cancelling a running task
 
 Long-running tools (tests, builds, `tail -f`) render live in the web UI with an
-elapsed timer, and each running tool block carries a **Cancel** button. Clicking
+elapsed timer, and each running tool block has a **Cancel** button. Clicking
 it stops the command and ends the turn: a locally-run tool's whole process group
 is killed, a remotely-run tool's connected execution client is signalled to stop
 its command, and the partial output is committed to history marked *cancelled*
@@ -319,7 +319,7 @@ For an HTML page, the model can go one step further and *show* it rather than
 link it: `render_iframe(src, height?)` displays a published page in the chat
 as an always-expanded iframe. The frame is sandboxed with `allow-scripts` and
 no `allow-same-origin`, so the page's scripts run but it cannot reach the chat
-page, cookies, or storage. Each iframe card carries an "open ↗" control that
+page, cookies, or storage. Each iframe card has an "open ↗" control that
 opens the same published page in a full browser tab, so the inline view never
 traps a page: whatever made the frame awkward to read — a wide layout, an
 interactive page, a slow script — is one click away from a normal tab, where
@@ -343,7 +343,7 @@ To *make* a picture, the model calls `generate_image` with a prompt. The picture
 is stored as an asset and the result names its URL, which the model embeds in a
 reply to show it. Pass input pictures as asset URLs — a photo the user attached,
 or a picture from an earlier call — to guide the result or edit it, which is how
-a model iterates on its own work. The model never carries the bytes: inputs are
+a model iterates on its own work. The model never holds the bytes: inputs are
 named by URL on the way in, and the answer is a URL on the way out, so a
 generation stays out of the model's context. Set the model with
 `PORTER_IMAGE_MODEL` (and `PORTER_IMAGE_BASE_URL` / `PORTER_IMAGE_API_KEY` when
@@ -388,7 +388,7 @@ skill. Ask for it by name, or let the standing directive do the work up front.
 
 ### Quiet REPL logs
 
-In the REPL the human-readable conversation goes to stdout while the structured JSONL event stream (plus progress lines) goes to stderr. When run interactively through a container, both land on the same terminal and the JSONL can get noisy. Set `PORTER_LOG=/path/to/porter.log` in `.env` to redirect that stream to a file instead — the REPL then only prints the conversation. When running via `make shell` (which mounts the repo at `/app`), a relative path like `porter.log` is written into the repo and gitignored.
+In the REPL the human-readable conversation writes to stdout while the structured JSONL event stream (plus progress lines) writes to stderr. When run interactively through a container, both land on the same terminal and the JSONL can get noisy. Set `PORTER_LOG=/path/to/porter.log` in `.env` to redirect that stream to a file instead — the REPL then only prints the conversation. When running via `make shell` (which mounts the repo at `/app`), a relative path like `porter.log` is written into the repo and gitignored.
 
 ## Why I'm building this
 
@@ -509,12 +509,12 @@ Build order:
         host is offline rather than silently running on the server
 - [ ] Metrics & performance (tokens/sec, tool timing, worktree cache)
 - [x] Tool output trimming (`tool_output` head+tail model view, `read_output` recall) — full output kept in History/DB, only the model view trimmed
-- [x] Image attachments (web UI only: paste a screenshot or pick a file, up to 4 per message, 5 MiB each). A PNG or JPEG up to 25 MiB is accepted and shrunk to the 5 MiB cap before it is stored, so a retina screenshot goes through without cropping; a GIF or WebP over the cap is refused, because re-encoding it would keep only the first frame. An upload is published as an asset, and the message names it by that URL; the LLM client turns the URL back into inline base64 bytes when it builds a request, so the provider never has to reach the porter server. The media type comes from the file's own bytes, and only raster images are accepted. A server with no asset store refuses an upload with a clear message. A refused upload says why, in the composer: the composer checks the size before it sends, and a send that fails — refused by the server or never delivered — keeps the text and the attachments and shows the reason in a toast. The image rides along with the history on every later request, so an old image costs on every turn — dropping old images in the model view is the waiting improvement.
+- [x] Image attachments (web UI only: paste a screenshot or pick a file, up to 4 per message, 5 MiB each). A PNG or JPEG up to 25 MiB is accepted and shrunk to the 5 MiB cap before it is stored, so a retina screenshot passes without cropping; a GIF or WebP over the cap is refused, because re-encoding it would keep only the first frame. An upload is published as an asset, and the message names it by that URL; the LLM client turns the URL back into inline base64 bytes when it builds a request, so the provider never has to reach the porter server. The media type comes from the file's own bytes, and only raster images are accepted. A server with no asset store refuses an upload with a clear message. A refused upload says why, in the composer: the composer checks the size before it sends, and a send that fails — refused by the server or never delivered — keeps the text and the attachments and shows the reason in a toast. The image rides along with the history on every later request, so an old image costs on every turn — dropping old images in the model view is the waiting improvement.
 - [x] `read_image` — the model reads a picture from the execution environment and sees it on its next turn. A picture over 5 MiB is shrunk to fit first, because the model view re-sends it on every later request, and a GIF or WebP over that size is refused rather than flattened to one frame. The picture is published as an asset, so the result names its URL, and it is attached to the model's view of the conversation only: the saved history keeps the result as text.
-- [x] `generate_image` — make a picture from a prompt, with optional input pictures named by asset URL to guide or edit it. The picture is stored as an asset and the result names its URL; the model never carries the bytes.
+- [x] `generate_image` — make a picture from a prompt, with optional input pictures named by asset URL to guide or edit it. The picture is stored as an asset and the result names its URL; the model never holds the bytes.
 - [x] Chat history search — the `history-search` skill plus a full-text index
       (`messages_fts`, FTS5) over message text, so the agent can find an
-      earlier chat by what was said in it. The skill carries the schema, a
+      earlier chat by what was said in it. The skill has the schema, a
       read-only query ranked by `bm25()`, and the rule that the live
       database is never written. No tool and no endpoint: the agent runs
       `sqlite3 -readonly` itself, which is why the runtime image now

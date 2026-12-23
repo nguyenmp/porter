@@ -28,6 +28,7 @@ func TestCheckProseCounts(t *testing.T) {
 		{"eg", "bring tools, e.g. a fox.", `in place of "e.g."`},
 		{"ie", "the box, i.e. alpha.", `in place of "i.e."`},
 		{"and or", "send mail and/or text.", `"and/or"`},
+		{"word table metaphor", "what falls out of the rule.", `wordy phrase "falls out of": say "follows from"`},
 		{"semicolon", "alpha beta; gamma delta.", "semicolon"},
 		{"ai speak", "we leverage the fox.", `AI-speak word "leverage"`},
 		{"word table", "in order to finish, utilize the fox.", `wordy phrase "in order to": say "to"`},
@@ -76,6 +77,19 @@ func TestWordTableParsed(t *testing.T) {
 	}
 	if len(transitionWords) < 7 {
 		t.Errorf("transitionWords has %d jobs, want 7", len(transitionWords))
+	}
+	watchByWord := map[string]string{}
+	for _, r := range watchRules {
+		watchByWord[r.Phrase] = r.Say
+	}
+	for word, want := range map[string]string{
+		"goes":    "is removed",
+		"clears":  "fixes",
+		"carries": "has, holds",
+	} {
+		if got := watchByWord[word]; got != want {
+			t.Errorf("watch rule %q = %q, want %q", word, got, want)
+		}
 	}
 }
 

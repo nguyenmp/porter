@@ -7,16 +7,17 @@ import (
 )
 
 // plainWordsFile holds the word tables the checker reads: the "Do not say /
-// Say" table and the transition-word table. They live outside plain_rules.md so
-// the skill prompt stays short. The file is markdown so a reader can edit it.
+// Say" table, the watch-word table, and the transition-word table. They live
+// outside plain_rules.md so the skill prompt stays short. The file is markdown
+// so a reader can edit it.
 //
 //go:embed plain_words.md
 var plainWordsFile string
 
-// wordRule is one row of the word table.
+// wordRule is one row of the word table or the watch-word table.
 type wordRule struct {
-	Phrase string // the wordy phrase, lower-case
-	Say    string // the plain word or words to use instead
+	Phrase string // the wordy phrase or the watch word, lower-case
+	Say    string // the plain word to use, or the plain sense the word can have
 }
 
 // wordMatcher pairs a table rule with the regex that finds its phrase.
@@ -28,6 +29,8 @@ type wordMatcher struct {
 var (
 	wordRules       = parseWordTable(plainWordsFile)
 	wordMatchers    = compileWordMatchers(wordRules)
+	watchRules      = parseWatchTable(plainWordsFile)
+	watchMatchers   = compileWordMatchers(watchRules)
 	transitionWords = parseTransitionTable(plainWordsFile)
 )
 
@@ -35,10 +38,23 @@ var (
 // A row that lists variants, such as "assist, assistance", becomes one rule
 // per variant.
 func parseWordTable(md string) []wordRule {
+	return parseRuleTable(md, "| Do not say | Say |")
+}
+
+// parseWatchTable reads the "Watch word | Can mean" rows from the markdown
+// table. A row that lists variants, such as "go, goes, went", becomes one rule
+// per variant. A watch word is not a word to replace: the checker prints a
+// check, because the word can also be a plain word in another sentence.
+func parseWatchTable(md string) []wordRule {
+	return parseRuleTable(md, "| Watch word | Can mean |")
+}
+
+// parseRuleTable reads the two-column rule table whose header line is header.
+func parseRuleTable(md, header string) []wordRule {
 	var out []wordRule
 	in := false
 	for _, line := range strings.Split(md, "\n") {
-		if strings.HasPrefix(line, "| Do not say | Say |") {
+		if strings.HasPrefix(line, header) {
 			in = true
 			continue
 		}

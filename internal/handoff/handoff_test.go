@@ -36,12 +36,12 @@ func TestPromptCoversWhatToWrite(t *testing.T) {
 	for _, want := range []string{
 		"Could you write a summary using plain-language?",
 		"pick up where we left off",
-		"## The sandbox goes away",
+		"## The sandbox is temporary",
 		"may be on another machine",
 		"Save what would be lost",
 		"Ask before you push",
 		"no remote",
-		"git can't carry",
+		"git can't store",
 		"## What to cover",
 		"Why we did this",
 		"what to protect",
@@ -72,7 +72,7 @@ func TestPromptSetsCarryOverBalance(t *testing.T) {
 	b := flat(Prompt())
 	for _, want := range []string{
 		"The conversation shows why",
-		"Carry over what the next person cannot look up",
+		"Pass on what the next person cannot look up",
 		"Skip what they can read",
 	} {
 		if !strings.Contains(b, want) {

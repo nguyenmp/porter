@@ -27,7 +27,7 @@ Three things that cost me real debugging time:
 - **The model name needs the gateway's routing prefix.** The convention for
   routing a model to OpenRouter is `openrouter/<model>`. Without the prefix,
   the same-looking name can point somewhere else entirely. On this gateway
-  `deepseek/deepseek-v4-flash` goes straight to DeepSeek's own API.
+  `deepseek/deepseek-v4-flash` calls DeepSeek's own API directly.
 - **Bifrost drops body fields it does not model unless you ask it not to.**
   The `provider` object is one of them, so a pin arrives as no pin. Porter
   sends `x-bf-passthrough-extra-params: true` on every request, and the value
@@ -65,7 +65,7 @@ Each run scores six things, all read from the JSONL the one-shot CLI prints:
   `reasoning` counts the reasoning text, and `ip` compares the address in the
   answer against the addresses this machine holds.
 - **Reasoning**: how much reasoning text came back, or zero when the endpoint
-  drops it. The table shows this as `reason_ch`. The stream carries text, not a
+  drops it. The table shows this as `reason_ch`. The stream holds text, not a
   count of reasoning tokens, so this measures characters.
 - **Tools work**: the shell tool adds an `exit code: N` line, so the runner
   reads success without guessing. It also counts how many tools the agent
@@ -176,7 +176,7 @@ environment and the driver passes it through.
 Two warnings about the table:
 
 - `throughput_30m` and `latency_30m` are usually null, so do not sort by them.
-  Measure speed with the eval instead. `up30m` does carry a value.
+  Measure speed with the eval instead. `up30m` does have a value.
 - A provider slug can cover more than one precision (`deepinfra/bf16` and
   `deepinfra/turbo` are both bf16, `deepinfra/fp8` is fp8). Pin the full slug
   from the table rather than the provider name, so the entry names exactly one

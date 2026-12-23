@@ -19,6 +19,10 @@ func TestCheckFocus(t *testing.T) {
 		{"ordinal date", "the date was 4th June.", "ordinal date"},
 		{"numeric date", "due on 12/22/2026.", "numeric date"},
 		{"iso date", "filed 2026-12-22 for review.", "ISO date"},
+		{"watch word goes", "the old check goes.", `watch word "goes": can mean "is removed"`},
+		{"watch word clears", "this clears the finding.", `watch word "clears": can mean "fixes"`},
+		{"watch word carries", "the token carries a sid.", `watch word "carries": can mean "has, holds"`},
+		{"watch word in code span ok", "the name `goes` is a label.", ""},
 		{"repeated openings", "The fox ran. The owl slept. The bat flew.", `sentences open with "the"`},
 		{"repeated openings in list ok", "- The fox ran\n- The owl slept\n- The bat flew\n", ""},
 	}

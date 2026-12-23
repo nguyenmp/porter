@@ -24,7 +24,7 @@ func checkPlainLanguageDef() llm.Tool {
 		Function: llm.Function{
 			Name: CheckPlainLanguageTool,
 			Description: "Check a draft for plain-language problems by pattern: bad links, over-long sentences and paragraphs, " +
-				"em dashes, wordy phrases, AI-speak words, and places to reread (bare-label colons, negation words, dates, repeated openings). " +
+				"em dashes, wordy phrases, AI-speak words, and places to reread (bare-label colons, negation words, dates, repeated openings, watch words). " +
 				"Pass a file path or text, not both. Each finding gives the line number and a fix. " +
 				"It reads no git history and makes no network calls.",
 			Parameters: map[string]any{

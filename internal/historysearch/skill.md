@@ -1,7 +1,7 @@
 # Searching the chat history
 
 Every conversation this server has held is in `/data/porter.db`, a SQLite
-database whose message text carries a full-text index. Load this skill when the
+database whose message text has a full-text index. Load this skill when the
 user remembers something from an earlier chat: a decision, a phrase they used,
 an error a command printed. They usually recall the idea and not the exact
 words, so try a second phrasing before you report that nothing matched.
