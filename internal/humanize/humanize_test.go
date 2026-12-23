@@ -551,3 +551,29 @@ func TestCheckPlainLanguageRuleInRulesBody(t *testing.T) {
 		}
 	}
 }
+
+// TestGuideChoicesInRulesBody checks the choices made where the guides disagree
+// live in the shared rule body: question headings last, five-sentence
+// paragraphs, no optional plural in parentheses, "can" for an optional choice,
+// the passive outcome condition, user needs, page fields, tone, and link
+// placement. Each phrase checks a choice that a later edit could quietly undo.
+func TestGuideChoicesInRulesBody(t *testing.T) {
+	for _, want := range []string{
+		"Prefer a statement, then a verb phrase, then a question",
+		"a paragraph to five sentences",
+		"Do not use parentheses for an optional plural",
+		"can for a choice",
+		"outcome matters more than the agent",
+		"Find the reader's need before you start",
+		"Write page titles, summaries, and change notes",
+		"Set the tone",
+		"Put a link in the body text where it helps the reader",
+	} {
+		if !strings.Contains(plainRules, want) {
+			t.Fatalf("plain_rules.md is missing %q:\n%s", want, plainRules)
+		}
+		if !strings.Contains(Prompt(), want) {
+			t.Errorf("Prompt does not carry %q", want)
+		}
+	}
+}

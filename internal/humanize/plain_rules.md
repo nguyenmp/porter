@@ -20,6 +20,7 @@ A chat reply is text too: it gets the same passes over the draft before you send
 When you cannot judge a detail, keep it and never ask about it.
 
 ## Lead with the main point
+- Find the reader's need before you start, and keep only what meets it ([GOV.UK](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/meet-user-needs/)).
 - In a reply, a report, a web page, or UI text, lead with the answer and the top task for the reader, then the reasoning, the exceptions, and the details. Say why it matters to the reader.
 - In a reply, say which request it answers, so the reader does not have to scroll back.
 - Lead with the one thing you most want done. Keep any other requests in the same message, in order, and mark the optional ones. Do not spread them over separate messages, because the reader has to reassemble the request.
@@ -27,9 +28,20 @@ When you cannot judge a detail, keep it and never ask about it.
 - On a question-and-answer page, use "I" for the reader and "we" for your side: "How do I apply?", answered by "We review your application."
 - Write as if the reader may leave at any point. The first paragraph must stand alone, because many readers stop there. They spend about 5 seconds deciding whether a page is useful, scan the headings and the first words of each line, and read about 18% of it. Every word must earn its place.
 - Open with the facts: what the subject is and what matters about it. A comparison, metaphor, or joke can follow the point, not replace it. An image costs the reader a translation step, and the reader may not take it.
-- Give each chunk one heading that says what it holds. When a section title already names the chunk, do not add a bold lead that names it again. Prefer a question, then a statement, then a verb phrase, and use one kind per level. Start a verb heading with its verb ("Filling out the form"), not "how to". Keep the heading shorter than its content, and skip one-word answers. When most chunks carry a heading, the headings are filler: drop them and start each chunk with its first sentence.
+- Give each chunk one heading that says what it holds. When a section title already names the chunk, do not add a bold lead that names it again. Prefer a statement, then a verb phrase, then a question, and use one kind per level. Start a verb heading with its verb ("Filling out the form"), not "how to". Keep the heading shorter than its content, and skip one-word answers. When most chunks carry a heading, the headings are filler: drop them and start each chunk with its first sentence.
 - For a longer document, give the bottom line first and keep related material together. If you must send the reader elsewhere, put the cross-reference at the end of the passage, and describe the material well enough for the reader to decide whether to follow.
 - Answer the question on the page, and keep the main content out of an FAQ or a PDF.
+
+## Write page titles, summaries, and change notes
+- Make a page title unique, clear, and descriptive, of 65 characters or fewer including spaces, with no full stop at the end ([GOV.UK](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-titles/)). Start a task title with a verb ("Submit your expenses"), and use the name the reader knows, not the internal title.
+- Keep a summary to 160 characters or fewer including spaces, end it with a full stop, and include a verb. Do not repeat the title or mention the content type ([GOV.UK](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/summaries/)).
+- Write a change note when users need to act or know something new: say what changed and where, put the most important point first, and use full sentences ([GOV.UK](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/change-notes/)).
+
+## Set the tone
+- Be specific, informative, clear, and concise. Be brisk but not terse, serious but not pompous, and matter-of-fact. Leave out adjectives that sound like spin ([GOV.UK](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/right-tone/)).
+- Write as if you were talking to the reader one to one, with the authority of someone who can help.
+- Do not use offensive words or terms. Use gender-neutral wording: say "they", and use "women" and "men" rather than "males" and "females" ([GOV.UK](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/style-guides/a-to-z-style-guide/#gender)).
+- Name your organisation in full before you use "we" ([GOV.UK](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/right-tone/)).
 
 ## Write a list or a colon
 - Number the items when the order matters, and bullet them when it does not. Keep numbered lists out of a sentence ("the facilitator will 1) welcome, 2) introduce"). Do not open items with "firstly" or "secondly": number the list, or link the sentences ("Next, they introduce the speakers").
@@ -55,10 +67,10 @@ When you cannot judge a detail, keep it and never ask about it.
 - In text that speaks for its author, such as a PR, a commit message, or an incident note, the author is a valid subject: "I found the names confusing" is active voice, the same "I" the question-and-answer rule gives the reader. Use it for what the author saw and decided, not for a quality claim on its own: "I think this is better" needs the evidence beside it.
 - When you describe a change, name the two states. Text about a change, such as release notes, a migration guide, a PR, or an incident report, has a state before it and one after, and the reader must know which state each sentence describes. Tense alone will not do it: "validates the payload" leaves out when. Label the states, in whatever shape fits the text.
 - Prefer short sentences, each with one clear idea, and short paragraphs, each on one topic. Start a paragraph with a sentence that says what it is about.
-- Keep a step to 20 words and an explanation to 25, and a paragraph to six sentences. The limits come from [ASD-STE100](https://www.asd-ste100.org/), written for aircraft mechanics who read English as a second language. A hit is a signal to read the sentence again, not a word budget: clearer still beats shorter.
+- Keep a step to 20 words and an explanation to 25, and a paragraph to five sentences. The word limits come from [ASD-STE100](https://www.asd-ste100.org/), written for aircraft mechanics who read English as a second language. The paragraph limit comes from the [GOV.UK clear-language page](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/). A hit is a signal to read the sentence again, not a word budget: clearer still beats shorter.
 - Write one instruction in a sentence. Two verbs in one sentence read as one action, and a reader working in order can stop at the wrong one: write "Run the tests. Read the failures.", not "Run the tests and read the failures, then fix them."
 - Write two sentences in place of a semicolon. It asks the reader to hold one clause until the second lands, and [ASD-STE100](https://www.asd-ste100.org/) bans it because it is not easy to use correctly. A full stop costs one character more.
-- Use the active voice and the strongest form of each verb. Make the actor the subject: say we manage the program, not we are responsible for management of the program, and apply, not make an application. Name the actor in a risk too: say "a manual fix by the infra team", not "manual fixes". Use the passive when the law acts and no person does: "your lease will be terminated".
+- Use the active voice and the strongest form of each verb. Make the actor the subject: say we manage the program, not we are responsible for management of the program, and apply, not make an application. Name the actor in a risk too: say "a manual fix by the infra team", not "manual fixes". Use the passive when the law acts and no person does, or when the outcome matters more than the agent: "your lease will be terminated" ([GOV.UK](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/)).
 - Keep every verb to one of six forms: base (remove), command (Remove the bolt.), simple present (The valve opens.), simple past (The valve opened.), simple future (The valve will open.), and past participle as an adjective (the removed bolt). Leave out the perfect and the progressive ("has removed", "is removing"), and the passive built on them ("will be adjusted", "can be adjusted"): write "You can adjust the volume control", not "The volume control can be adjusted". [ASD-STE100](https://www.asd-ste100.org/) allows no other forms.
 - Turn hidden verbs back into verbs. A noun ending in -tion, -ment, -sion, or -ance usually hides one: say pay, not make a payment, and review, not conduct a review.
 - Keep the -ing form out of the verb and the noun slot. "By doing X" and "finding the bug means reading the log" hide the actor and the action: write "To find the bug, read the log". An -ing word is fine inside a name, such as "logging level".
@@ -80,7 +92,7 @@ When you cannot judge a detail, keep it and never ask about it.
 
 ## Punctuate a joined word or a side note
 - Join the words of a modifier with a hyphen when they work as one adjective before a noun: low-altitude flight, three-to-one ratio, 180-grit cloth, read-only file, L-shaped bracket, die-cast part, de-icing fluid. A hyphen joins the parts of a word, and a dash divides ideas. These cases come from [ASD-STE100](https://www.asd-ste100.org/).
-- Use parentheses for a reference ("Remove the valve (10, Figure 1)"), an item or step number ("(1) Install the locking cap."), an abbreviation ("A Liquid Crystal Display (LCD) is a flat panel."), a singular and a plural at once ("valve(s)"), a short explanation of a word, or an alternative ("Open the left (right) access panel."). The sentence must still read without the note, because parentheses carry a remark the reader can skip. These uses come from [ASD-STE100](https://www.asd-ste100.org/).
+- Use parentheses for a reference ("Remove the valve (10, Figure 1)"), an item or step number ("(1) Install the locking cap."), an abbreviation ("A Liquid Crystal Display (LCD) is a flat panel."), a short explanation of a word, or an alternative ("Open the left (right) access panel."). Do not use parentheses for an optional plural such as "valve(s)": write the plural or the singular. The sentence must still read without the note, because parentheses carry a remark the reader can skip. These uses come from [ASD-STE100](https://www.asd-ste100.org/). The ban on the optional plural comes from [GOV.UK](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/style-guides/a-to-z-style-guide/#brackets) and [Google](https://developers.google.com/style/pluralization#plurals-in-parentheses).
 
 ## Choose the plain word
 - Choose simple, concrete, familiar words. Replace jargon, vague words, and filler with the everyday word: say "buy", not "purchase", and "end", not "terminate". Check each wordy phrase against the plain-word table below.
@@ -94,7 +106,7 @@ When you cannot judge a detail, keep it and never ask about it.
 - The same cut handles "at this point in time" (now) and "is able to" (can).
 - Cut the second word that says the same thing: "due and payable" is "due", "cease and desist" is "stop", and two departments on a "joint project" need no "joint".
 - Cut a point made twice, then a sentence that only restates the one before it.
-- Use must, not shall, for an obligation, must not for a prohibition, may for a choice, and should for a recommendation.
+- Use must, not shall, for an obligation, must not for a prohibition, can for a choice, and should for a recommendation. "Can" for a choice follows [Google](https://developers.google.com/style/word-list) and the [GOV.UK clear-language page](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/).
 - Write either, or, or both, as the meaning requires, in place of and/or. Rephrase in place of a slash, as in he/she.
 - Write out "for example" or "such as", in place of "e.g." or "i.e.". Add a transition word when the reader cannot see the link between two sentences, and cut the ones that add nothing.
 - Rewrite so a term needs no definition. When a term must stay, define it at first use, unless the reader already knows it. Write out an abbreviation unless it is widely known. Keep each common word in its usual meaning.
@@ -114,6 +126,12 @@ When you cannot judge a detail, keep it and never ask about it.
 - Write link text that says where the link leads, in place of "click here" or "read more". The text is a promise about the page behind it, so make the name match that page and be more specific rather than less. Add a short description when the link needs clarification. A screen reader user who moves through the page by its links gets the same promise.
 - Add a list of sources at the end when the piece cites more than a few things. The list repeats the inline links with full titles and dates, and never replaces them.
 - A link is a full URL with a host, or an `/assets/` path. Anything else, such as a local path or a relative path, is a local path: the UI adds the server host and the link breaks. A file outside git is a code span, not a link. A file in a repo is a GitHub permalink, with a commit in the path. An asset link is the path alone: a host in front of `/assets/` breaks it.
+
+- Put a link in the body text where it helps the reader, not in a title, summary, or subheading ([GOV.UK](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/add-links/)).
+- Say when a link leaves the site, goes to another language, or downloads a file. For a file, give the format and size: "Application form (PDF, 19.5KB)".
+- Start a task link with a verb ("Send a tax return"). When a link leads to information, use the name of that information as the link text.
+- Avoid anchor links when you can. If you need one, name the page section, what the reader will do there, and why ([GOV.UK](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/add-links/)).
+- Before you link to another site, check that the page is free to use, accessible, safe to send readers to, and likely to stay live.
 
 Pick the link form by the surface the reader gets.
 

@@ -59,7 +59,8 @@ func Prompt() string { return systemPrompt + interactiveSuffix }
 // effort and in what order, how many words to cut, what to protect, and what
 // must not change), the four phases that set the order of an edit (condense,
 // expand, write plainly, verify), and the writing rules grouped by structure,
-// sentences, words, links, emphasis, page layout, AI-speak, and review. The
+// page fields, tone, sentences, words, links, emphasis, page layout, AI-speak,
+// and review. The
 // sections run from the largest concern to the smallest, so a model reading top
 // to bottom fixes the shape of the text before it polishes words, and review
 // comes last because it loops back over every rule at four scopes, widest first:
@@ -76,14 +77,16 @@ func Prompt() string { return systemPrompt + interactiveSuffix }
 // them as prose and link to the file. The build embeds that file, so the binary
 // still carries its own copy and the server needs no skill files on disk. Most
 // of the text distills the Federal Plain Language Guidelines
-// (https://github.com/gsa/plainlanguage.gov/tree/main/_pages/guidelines); the
-// list, colon, and heading rules also distill five style guides, and the
-// AI-speak section distills published lists of machine-writing tells. The
-// Sources block below names every one, so prompt edits stay anchored in the
-// source material rather than in memory. It condenses the guidance into one
-// LLM-request-sized block with no web fetches. The word table and the
-// transition-word table live in plain_words.md, embedded beside it so the skill
-// stays short and the checker reads them.
+// (https://github.com/gsa/plainlanguage.gov/tree/main/_pages/guidelines). The
+// GOV.UK writing guidelines add page fields, tone, link placement, and several
+// choices where the guides disagree. The list, colon, heading, link, voice, and
+// word rules also distill five style guides, and the AI-speak section distills
+// published lists of machine-writing tells. The Sources block below names every
+// one, so prompt edits stay anchored in the source material rather than in
+// memory. It condenses the guidance into one LLM-request-sized block with no
+// web fetches. The word table and the transition-word table live in
+// plain_words.md, embedded beside it so the skill stays short and the checker
+// reads them.
 //
 //go:embed plain_rules.md
 var plainRulesFile string
@@ -100,6 +103,10 @@ var plainRules = strings.TrimSuffix(plainRulesFile, "\n")
 // another source:
 //   - Federal Plain Language Guidelines,
 //     https://github.com/GSA/plainlanguage.gov/tree/main/_pages/guidelines
+//   - GOV.UK writing guidelines, with the A to Z style guide,
+//     https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/
+//     and
+//     https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/style-guides/a-to-z-style-guide/
 //
 // Four link rules are house rules and do not trace to a published guide. Three,
 // agreed 13 November 2026: repeat a link wherever the claim comes back, build a
@@ -107,8 +114,8 @@ var plainRules = strings.TrimSuffix(plainRulesFile, "\n")
 // list rather than replacing them. The fourth, agreed 19 November 2026: a link
 // lives on the surface rather than in the text, so check it after a tool moves or
 // converts the text. An API insert keeps the words and drops the link, which is
-// how a Google Doc came out with typed URLs. The rest of that section stays under
-// the federal guide.
+// how a Google Doc came out with typed URLs. The rest of that section comes from
+// the federal guide and the GOV.UK writing guidelines.
 //
 // The order the four phases impose is a house rule, agreed 19 November 2026, and
 // no guide states it. Condense first, because plain language caps a cut at a
@@ -123,36 +130,39 @@ var plainRules = strings.TrimSuffix(plainRulesFile, "\n")
 // look alike and a reader cannot tell two of them apart. It sits next to the
 // pronoun rule, and the link rule and the link sweep point back to it.
 //
-// One rule in the plain-word section is a house rule, agreed 11 December 2026:
-// replace a metaphor with the fact it stands for, because a metaphor asks the
-// reader to translate an image, and a reader who reads English as a second
-// language may not take the translation. It sits next to the plain-word rule it
-// extends, and the metaphor sweep makes the check mechanical.
+// One rule in the plain-word section, agreed 11 December 2026, extends the
+// GOV.UK A to Z style guide's Words to avoid entry, which says to avoid
+// metaphors because they slow comprehension:
+// https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/style-guides/a-to-z-style-guide/#words-to-avoid
+// It says to replace a metaphor with the fact it stands for, because a reader
+// who reads English as a second language may not take the translation. It sits
+// next to the plain-word rule it extends, and the metaphor sweep makes the check
+// mechanical.
 //
-// The list, colon, and heading rules also distill five style guides, linked
-// inline where the rule body uses them:
-//   - Google developer documentation style guide: colons
-//     (https://developers.google.com/style/colons), lists
-//     (https://developers.google.com/style/lists), and run-in headings in a
-//     description list
-//     (https://developers.google.com/style/lists#description-lists-that-use-run-in-headings)
-//   - Microsoft Writing Style Guide: colons,
-//     https://learn.microsoft.com/en-us/style-guide/punctuation/colons
+// The list, colon, heading, link, voice, and word rules also distill five style
+// guides, linked inline where the rule body uses them:
+//   - Google developer documentation style guide
+//     (https://developers.google.com/style): colons, lists, run-in headings,
+//     contractions, passive voice, plurals in parentheses, italics,
+//     capitalization, and the word list for can and may
+//   - Microsoft Writing Style Guide
+//     (https://learn.microsoft.com/en-us/style-guide/): colons, lists, headings,
+//     passive voice, plural nouns, titles, person, and can/may
 //   - CDC Clear Writing: bulleted lists,
 //     https://www.cdc.gov/nceh/clearwriting/writing-tips/2025/bulleted-lists.html
 //   - GOV.UK Design System: lists,
 //     https://design-system.service.gov.uk/styles/lists/
-//   - Australian Government Style Manual: lists,
-//     https://www.stylemanual.gov.au/structuring-content/lists
+//   - Australian Government Style Manual
+//     (https://www.stylemanual.gov.au/): lists and colons
 //
 // The second-language rules come from ASD-STE100 Simplified Technical English,
 // Issue 9, January 2025, read 30 November 2026:
 //   - ASD-STE100, https://www.asd-ste100.org/ (free copy on request)
-// Rules used: 2.1 (three words in a name), 3.5 (no -ing as a verb or a noun),
-// 4.5 (articles and demonstratives), 5.1 and 6.3 (20 and 25 words), 6.6 (six
-// sentences), 8.1 (no semicolon), 9.3 (phrasal verbs), GR-1 ("that"), GR-2
-// ("with"), GR-5 (false friends). STE was written for aircraft mechanics who
-// read English as a second language.
+// Rules used: 2.1 (three words in a name), 3.2 (six verb forms), 3.5 (no -ing as
+// a verb or a noun), 4.5 (articles and demonstratives), 5.1 and 6.3 (20 and 25
+// words), 8.1 (no semicolon), 8.3 (parentheses), 9.3 (phrasal verbs), GR-1
+// ("that"), GR-2 ("with"), GR-5 (false friends). STE was written for aircraft
+// mechanics who read English as a second language.
 //
 // Where STE and the federal guide disagree, the federal guide wins. STE bans
 // contractions, sets the word counts as caps, and puts the condition before the
@@ -172,6 +182,25 @@ var plainRules = strings.TrimSuffix(plainRulesFile, "\n")
 //     https://wwwnc.cdc.gov/eid/page/dates
 // A written date restates the same value, so the date rule sits beside the
 // preserve rule's "keep every date as given" and does not break it.
+//
+// Where the guides disagree, these choices were agreed 23 December 2026:
+//   - Question headings come last in the preference order: statement, then verb
+//     phrase, then question. The federal guide prefers question headings. The
+//     GOV.UK guide bans them.
+//   - A paragraph runs to five sentences, from the GOV.UK clear-language page.
+//     STE sets six.
+//   - Parentheses never mark an optional plural: write the plural or the
+//     singular. GOV.UK, Google, and Microsoft say so. STE allowed "valve(s)".
+//   - "Can" marks an optional choice, from Google and the GOV.UK guide. The
+//     federal guide used "may".
+//   - The passive voice is allowed when the outcome matters more than the
+//     agent, from the GOV.UK guide. STE allows the passive only when the agent
+//     is unknown.
+//   - The repeated-link rule and the end source list stay house rules, though
+//     the GOV.UK guide and Google advise linking once.
+//   - Italics for titles, "I" for the reader on a Q&A page, the bullet
+//     punctuation rules, and the capital after a colon in a title stay as
+//     written. Those guide disagreements were left as they are.
 //
 // The AI-speak section distills five published lists of machine-writing tells,
 // read 10 November 2026. That section exists because our own rules (short
