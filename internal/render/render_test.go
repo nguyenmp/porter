@@ -73,18 +73,53 @@ func TestMarkdownLinksEveryImageInABlock(t *testing.T) {
 }
 
 // TestMarkdownKeepsAuthorLinkAroundImage checks that an image the author
-// already wrapped in a link keeps that destination, with no second link and no
-// forced new tab on top of the author's choice.
+// already wrapped in a link keeps that destination, with no second link. The
+// author's link opens in a new tab like any other chat link.
 func TestMarkdownKeepsAuthorLinkAroundImage(t *testing.T) {
 	got := Markdown("[![shot](img.png)](https://example.com/page)")
 	if n := strings.Count(got, "<a href="); n != 1 {
 		t.Errorf("Markdown wrapped the image again; %d links:\n%s", n, got)
 	}
-	if !strings.Contains(got, `<a href="https://example.com/page">`) {
-		t.Errorf("Markdown dropped the author's link destination:\n%s", got)
+	if !strings.Contains(got, `<a href="https://example.com/page" target="_blank" rel="noopener noreferrer">`) {
+		t.Errorf("Markdown dropped the author's link destination or its new tab:\n%s", got)
 	}
-	if strings.Contains(got, "target=") {
-		t.Errorf("Markdown forced a new tab on the author's link:\n%s", got)
+}
+
+// TestMarkdownOpensLinkInNewTab checks that a chat link opens in a new tab
+// with rel="noopener noreferrer", so a click keeps the chat page in place.
+func TestMarkdownOpensLinkInNewTab(t *testing.T) {
+	for _, src := range []string{
+		"[site](https://example.com/page)",
+		"see https://example.com/bare for more",
+	} {
+		got := Markdown(src)
+		if !strings.Contains(got, `target="_blank" rel="noopener noreferrer"`) {
+			t.Errorf("Markdown(%q) did not open the link in a new tab:\n%s", src, got)
+		}
+	}
+}
+
+// TestMarkdownKeepsSameTabLinks checks that a # anchor and a link into the app
+// itself stay in the same tab, because a new tab adds nothing there.
+func TestMarkdownKeepsSameTabLinks(t *testing.T) {
+	for _, src := range []string{
+		"[top](#top)",
+		"[home](/)",
+		"[chat](/?session=abc)",
+	} {
+		got := Markdown(src)
+		if strings.Contains(got, "target=") {
+			t.Errorf("Markdown(%q) opened the link in a new tab:\n%s", src, got)
+		}
+	}
+}
+
+// TestMarkdownWrappedOpensLinkInNewTab checks that a link in a user message
+// gets the same new-tab rule as a reply link.
+func TestMarkdownWrappedOpensLinkInNewTab(t *testing.T) {
+	got := MarkdownWrapped("[site](https://example.com/page)")
+	if !strings.Contains(got, `target="_blank" rel="noopener noreferrer"`) {
+		t.Errorf("MarkdownWrapped did not open the link in a new tab:\n%s", got)
 	}
 }
 

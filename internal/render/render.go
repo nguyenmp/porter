@@ -29,6 +29,7 @@ var md = goldmark.New(
 	goldmark.WithExtensions(extension.GFM),
 	goldmark.WithParserOptions(parser.WithASTTransformers(
 		util.Prioritized(imageLinker{}, 100),
+		util.Prioritized(linkTargeter{}, 200),
 	)),
 )
 
@@ -41,6 +42,7 @@ var mdWrapped = goldmark.New(
 	goldmark.WithExtensions(extension.GFM),
 	goldmark.WithParserOptions(parser.WithASTTransformers(
 		util.Prioritized(imageLinker{}, 100),
+		util.Prioritized(linkTargeter{}, 200),
 	)),
 	goldmark.WithRendererOptions(mdhtml.WithHardWraps()),
 )
@@ -115,4 +117,48 @@ func (imageLinker) Transform(doc *ast.Document, _ text.Reader, _ parser.Context)
 // user messages and tool output, where the source text is not markdown.
 func Plaintext(s string) string {
 	return strings.ReplaceAll(html.EscapeString(s), "\n", "<br>")
+}
+
+// linkTargeter opens each chat link in a new tab, so a click keeps the chat
+// in place. The page holds a live message stream, the scroll position, and
+// the draft in the box, and a same-tab click loses that state.
+//
+// A # anchor and a link into the app itself (such as /?session=...) stay in
+// the same tab, because a new tab adds nothing there. The browser-side
+// markdown-it renderer (newTabLinks in index.tmpl) applies the same rule to
+// the streaming view, so a link behaves the same before and after it commits.
+type linkTargeter struct{}
+
+// Transform implements parser.ASTTransformer.
+func (linkTargeter) Transform(doc *ast.Document, reader text.Reader, _ parser.Context) {
+	source := reader.Source()
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		var dest string
+		switch node := n.(type) {
+		case *ast.Link:
+			dest = string(node.Destination)
+		case *ast.AutoLink:
+			dest = string(node.URL(source))
+		default:
+			return ast.WalkContinue, nil
+		}
+		if opensInNewTab(dest) {
+			n.SetAttributeString("target", "_blank")
+			n.SetAttributeString("rel", "noopener noreferrer")
+		}
+		return ast.WalkContinue, nil
+	})
+}
+
+// opensInNewTab reports whether a chat link opens in a new tab. A # anchor
+// and a link into the app itself (the root path, such as /?session=...) stay
+// in the same tab.
+func opensInNewTab(dest string) bool {
+	if strings.HasPrefix(dest, "#") {
+		return false
+	}
+	return dest != "/" && !strings.HasPrefix(dest, "/?")
 }

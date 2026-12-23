@@ -1151,15 +1151,42 @@
   // execute in the live view — the same guarantee goldmark's default renderer
   // gives the committed copy. linkify:true + the task-lists plugin match
   // goldmark's GFM extension.
-  const mdText = window.markdownit({ html: false, linkify: true }).use(window.markdownitTaskLists);
+  // opensInNewTab reports whether a chat link opens in a new tab. It matches
+  // opensInNewTab in internal/render/render.go: a # anchor and a link into the
+  // app itself (the root path, such as /?session=...) stay in the same tab,
+  // and every other link opens in a new one.
+  function opensInNewTab(href) {
+    if (href.startsWith('#')) return false;
+    return href !== '/' && !href.startsWith('/?');
+  }
+  // newTabLinks is the markdown-it plugin that sets target="_blank" and
+  // rel="noopener noreferrer" on each link that opens in a new tab, the way
+  // the server renderer does for the committed copy. Without it a link would
+  // open in a new tab while the reply streams, then in the same tab after the
+  // message commits.
+  function newTabLinks(md) {
+    const linkOpen = md.renderer.rules.link_open || function(tokens, idx, options, env, self) {
+      return self.renderToken(tokens, idx, options);
+    };
+    md.renderer.rules.link_open = function(tokens, idx, options, env, self) {
+      const token = tokens[idx];
+      const href = token.attrGet('href') || '';
+      if (opensInNewTab(href)) {
+        token.attrSet('target', '_blank');
+        token.attrSet('rel', 'noopener noreferrer');
+      }
+      return linkOpen(tokens, idx, options, env, self);
+    };
+  }
+  const mdText = window.markdownit({ html: false, linkify: true }).use(window.markdownitTaskLists).use(newTabLinks);
   // Reasoning is the model's chain-of-thought: same renderer, but breaks:true
   // preserves its newlines (the server ships reasoning as raw text and the
   // client renders it, so there's no goldmark counterpart to match).
-  const mdReasoning = window.markdownit({ html: false, linkify: true, breaks: true }).use(window.markdownitTaskLists);
+  const mdReasoning = window.markdownit({ html: false, linkify: true, breaks: true }).use(window.markdownitTaskLists).use(newTabLinks);
   // A user message is markdown too, and breaks:true keeps each newline as a
   // line break. Both settings match the server's renderMarkdownWrapped, so a
   // user message looks the same streamed and after a reload.
-  const mdUser = window.markdownit({ html: false, linkify: true, breaks: true }).use(window.markdownitTaskLists);
+  const mdUser = window.markdownit({ html: false, linkify: true, breaks: true }).use(window.markdownitTaskLists).use(newTabLinks);
   // Single 100ms timer driving all running tool blocks; cleared when idle.
   let toolTimer = null;
   // Committed messages are replayed by the server whenever the SSE stream
