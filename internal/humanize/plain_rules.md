@@ -110,7 +110,7 @@ When you cannot judge a detail, keep it and never ask about it.
 - Write either, or, or both, as the meaning requires, in place of and/or. Rephrase in place of a slash, as in he/she.
 - Write out "for example" or "such as", in place of "e.g." or "i.e.". Add a transition word when the reader cannot see the link between two sentences, and cut the ones that add nothing.
 - Rewrite so a term needs no definition. When a term must stay, define it at first use, unless the reader already knows it. Write out an abbreviation unless it is widely known. Keep each common word in its usual meaning.
-- Reread every with. It can mean having, together with, or by means of, and the reader may take another reading: "Lift the aircraft with passengers" also reads as asking the passengers to help. Rewrite the sentence when two readings fit.
+- Reread a word that has two meanings. "With" can mean having, together with, or by means of, and the reader may take another reading: "Lift the aircraft with passengers" also reads as asking the passengers to help. "Form" can be a shape, a paper to fill in, or a verb that means to make. Rewrite the sentence when two readings fit.
 - Keep a word in its usual meaning, and never lean on a word that only looks familiar. A false friend, also called a false cognate, looks like a word the reader knows and means something else: "disposition" looks like Italian "disposizione" and Spanish "disposición", which mean an instruction, and "actual" in Spanish means current. Use the word the reader would find in their own dictionary, and skip this check when you do not know the reader's language.
 
 ## Write a date or a time

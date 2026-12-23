@@ -6,7 +6,7 @@
 | --- | --- |
 | a and/or b | a or b or both |
 | accompany | go with |
-| accomplish | carry out, do |
+| accomplish | do, finish |
 | accorded | given |
 | accordingly | so |
 | accrue | add, gain |
@@ -14,25 +14,25 @@
 | additional | added, more, other |
 | address | discuss |
 | **addressees** | **you** |
-| addressees are requested | (omit), please |
+| addressees are requested | (omit) |
 | adjacent to | next to |
 | advantageous | helpful |
-| adversely impact on | hurt, set back |
+| adversely impact on | hurt |
 | advise | recommend, tell |
 | afford an opportunity | allow, let |
 | aircraft | plane |
 | allocate | divide |
 | anticipate | expect |
-| a number of | some |
+| a number of | a few |
 | apparent | clear, plain |
 | appreciable | many |
 | appropriate | (omit), proper, right |
 | approximate | about |
 | arrive onboard | arrive |
 | as a means of | to |
-| ascertain | find out, learn |
+| ascertain | learn |
 | as prescribed by | in, under |
-| **assist, assistance** | **aid, help** |
+| **assist, assistance** | **help** |
 | attain | meet |
 | attempt | try |
 | at the present time | at present, now |
@@ -47,11 +47,11 @@
 | **commence** | **begin, start** |
 | comply with | follow |
 | component | part |
-| comprise | form, include, make up |
+| comprise | include |
 | concerning | about, on |
 | consequently | so |
 | consolidate | combine, join, merge |
-| constitutes | is, forms, makes up |
+| constitutes | is |
 | contains | has |
 | convene | meet |
 | currently | (omit), now |
@@ -61,8 +61,8 @@
 | depart | leave |
 | designate | appoint, choose, name |
 | desire | want, wish |
-| determine | decide, figure, find |
-| disclose | show |
+| determine | decide, learn |
+| disclose | reveal |
 | discontinue | drop, stop |
 | disseminate | give, issue, pass, send |
 | due to the fact that | due to, since |
@@ -77,11 +77,11 @@
 | enumerate | count |
 | equipments | equipment |
 | equitable | fair |
-| establish | set up, prove, show |
+| establish | create, prove, show |
 | evidenced | showed |
 | evident | clear |
 | exhibit | show |
-| expedite | hasten, speed up |
+| expedite | hurry, rush |
 | expeditious | fast, quick |
 | expend | spend |
 | expertise | ability |
@@ -93,7 +93,8 @@
 | finalize | complete, finish |
 | for a period of | for |
 | for example,\_\_\_\_\_\_etc. | for example, such as |
-| forfeit | give up, lose |
+| forfeit | lose |
+| form, forms | shape, paper, make |
 | forward | send |
 | frequently | often |
 | function | act, role, work |
@@ -107,25 +108,25 @@
 | identify | find, name, show |
 | immediately | at once |
 | impacted | affected, changed |
-| **implement** | **carry out, start** |
-| **in accordance with** | **by, following, per, under** |
+| **implement** | **build, do** |
+| **in accordance with** | **by, following, under** |
 | in addition | also, besides, too |
 | in an effort to | to |
 | inasmuch as | since |
 | in a timely manner | on time, promptly |
 | inception | start |
 | incumbent upon | must |
-| indicate | show, write down |
+| indicate | show, write |
 | indication | sign |
 | initial | first |
 | initiate | start |
 | in lieu of | instead |
 | **in order that** | **for, so** |
 | in order to | to |
-| in regard to | about, concerning, on |
+| in regard to | about, on |
 | in relation to | about, with, to |
 | inter alia | (omit) |
-| interface | meet, work with |
+| interface | meet, talk to |
 | interpose no objection | do not object |
 | **in the amount of** | **for** |
 | **in the event of** | **if** |
@@ -140,9 +141,9 @@
 | it appears | seems |
 | **it is** | **(omit)** |
 | it is essential | must, need to |
-| it is requested | please, we request, I request |
+| it is requested | (omit) |
 | liaison | discussion |
-| limited number | limits |
+| limited number | a few |
 | magnitude | size |
 | maintain | keep, support |
 | maximum | greatest, largest, most |
@@ -152,13 +153,13 @@
 | modify | change |
 | monitor | check, watch |
 | necessitate | cause, need |
-| notify | let know, tell |
+| notify | tell |
 | not later than 10 May | by 10 May, before 11 May |
 | not later than 1600 | by 1600 |
 | notwithstanding | in spite of, still |
 | numerous | many |
 | objective | aim, goal |
-| obligate | bind, compel |
+| obligate | must, need |
 | observe | see |
 | on a regular basis | (omit) |
 | operate | run, use, work |
@@ -177,7 +178,7 @@
 | previously | before |
 | prioritize | rank |
 | prior to | before |
-| proceed | do, go ahead, try |
+| proceed | go, try |
 | procure | (omit) |
 | proficiency | skill |
 | **promulgate** | **issue, publish** |
@@ -185,7 +186,7 @@
 | provided that | if |
 | provides guidance for | guides |
 | purchase | buy |
-| pursuant to | by, following, per, under |
+| pursuant to | by, following, under |
 | reflect | say, show |
 | regarding | about, of, on |
 | relative to | about, on |
@@ -204,10 +205,10 @@
 | selection | choice |
 | set forth in | in |
 | similar to | like |
-| solicit | ask for, request |
+| solicit | ask |
 | state-of-the-art | latest |
 | subject | the, this, your |
-| submit | give, send |
+| submit | send |
 | subsequent | later, next |
 | subsequently | after, later, then |
 | substantial | large, much |
@@ -231,10 +232,10 @@
 | under the provisions of | under |
 | until such time as | until |
 | **utilize, utilization** | **use** |
-| validate | confirm |
+| validate | check |
 | viable | practical, workable |
 | vice | instead of, versus |
-| warrant | call for, permit |
+| warrant | need |
 | whereas | because, since |
 | with reference to | about |
 | with the exception of | except for |

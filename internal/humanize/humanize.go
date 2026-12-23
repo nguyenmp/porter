@@ -161,8 +161,9 @@ var plainRules = strings.TrimSuffix(plainRulesFile, "\n")
 // Rules used: 2.1 (three words in a name), 3.2 (six verb forms), 3.5 (no -ing as
 // a verb or a noun), 4.5 (articles and demonstratives), 5.1 and 6.3 (20 and 25
 // words), 8.1 (no semicolon), 8.3 (parentheses), 9.3 (phrasal verbs), GR-1
-// ("that"), GR-2 ("with"), GR-5 (false friends). STE was written for aircraft
-// mechanics who read English as a second language.
+// ("that"), GR-2 (words with two meanings, such as "with" and "form"), GR-5
+// (false friends). STE was written for aircraft mechanics who read English as a
+// second language.
 //
 // Where STE and the federal guide disagree, the federal guide wins. STE bans
 // contractions, sets the word counts as caps, and puts the condition before the

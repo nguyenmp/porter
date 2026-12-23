@@ -64,7 +64,7 @@ func TestWordTableParsed(t *testing.T) {
 		"in order to": "to",
 		"utilize":     "use",
 		"utilization": "use",
-		"assistance":  "aid, help",
+		"assistance":  "help",
 		"addressees":  "you",
 	} {
 		if got := byPhrase[phrase]; got != want {
