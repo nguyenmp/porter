@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log"
 	"sort"
+	"strconv"
+	"strings"
 	"time"
 
 	"porter/internal/api"
@@ -234,7 +236,7 @@ func (st *Store) Provision(ctx context.Context, sessionID, hostID string, req ap
 	// never cause one to be reused — a sandbox folder on the host keeps its
 	// id's name for as long as it exists, and a new provision must never claim
 	// that name.
-	seq, err := st.persist.MintProvider(hostID)
+	seq, err := st.persist.MintProvider(hostID, sessionID)
 	if err != nil {
 		st.mu.Unlock()
 		return fmt.Errorf("mint provider id: %w", err)
@@ -251,6 +253,7 @@ func (st *Store) Provision(ctx context.Context, sessionID, hostID string, req ap
 	case ch <- req:
 	case <-ctx.Done():
 		st.dropProvision(req.ProviderID)
+		log.Printf("provision %s for %s on %s: cancelled before the host took it: %v", req.ProviderID, sessionID, hostID, ctx.Err())
 		return ctx.Err()
 	}
 
@@ -262,9 +265,11 @@ func (st *Store) Provision(ctx context.Context, sessionID, hostID string, req ap
 		return nil
 	case <-ctx.Done():
 		st.dropProvision(req.ProviderID)
+		log.Printf("provision %s for %s on %s: cancelled: %v", req.ProviderID, sessionID, hostID, ctx.Err())
 		return ctx.Err()
 	case <-time.After(provisionTimeout):
 		st.dropProvision(req.ProviderID)
+		log.Printf("provision %s for %s on %s: timed out after %s", req.ProviderID, sessionID, hostID, provisionTimeout)
 		return fmt.Errorf("execution host %q did not provision a provider within %s", hostID, provisionTimeout)
 	}
 }
@@ -285,16 +290,41 @@ func (st *Store) dropProvision(providerID string) {
 // so the registration is recorded — in memory and in the persister, so a
 // server restart can reconnect the chat to its sandbox — and the chat is
 // marked sandboxed so the pause rule applies to it.
-func (st *Store) ProvisionRegistered(sessionID, providerID string) {
+//
+// hostID is the host id the exec connection reported; it is "" for a plain
+// client such as the REPL. A host provider that registers with no pending
+// provision — a reconnect after a restart, or a registration that arrives
+// after its pending entry was dropped by a timeout or a cancel — also records
+// the mapping, when the chat is live, unarchived, and has no sandbox yet.
+func (st *Store) ProvisionRegistered(sessionID, providerID, hostID string) {
 	st.mu.Lock()
 	p, ok := st.pending[providerID]
-	if !ok || p.sessionID != sessionID {
+	switch {
+	case ok && p.sessionID == sessionID:
+		delete(st.pending, providerID)
+		close(p.done)
+		hostID = p.hostID
+	case ok:
 		st.mu.Unlock()
+		log.Printf("provision: %s registered for %s, but its pending provision is for %s; ignored", providerID, sessionID, p.sessionID)
 		return
+	case hostID == "":
+		st.mu.Unlock()
+		log.Printf("provision: %s registered for %s with no pending provision; ignored", providerID, sessionID)
+		return
+	default:
+		ses, live := st.sessions[sessionID]
+		if !live || ses.Archived() {
+			st.mu.Unlock()
+			log.Printf("provision: %s registered for %s, which is not a live chat; ignored", providerID, sessionID)
+			return
+		}
+		if _, mapped := st.sandboxes[sessionID]; mapped {
+			st.mu.Unlock()
+			log.Printf("provision: %s registered for %s, which already has a sandbox; nothing to change", providerID, sessionID)
+			return
+		}
 	}
-	delete(st.pending, providerID)
-	close(p.done)
-	hostID := p.hostID
 	st.sandboxes[sessionID] = &sandbox{hostID: hostID, providerID: providerID}
 	st.mu.Unlock()
 
@@ -307,6 +337,7 @@ func (st *Store) ProvisionRegistered(sessionID, providerID string) {
 	if ses, ok := st.Get(sessionID); ok {
 		ses.setSandbox(providerID, hostID)
 	}
+	log.Printf("sandbox: %s recorded for %s on host %s", providerID, sessionID, hostID)
 }
 
 // ReleaseSession tears down a session's execution environments when the
@@ -400,10 +431,9 @@ func (st *Store) HostProviderError(hostID, providerID, msg string) error {
 // OfferSandboxes answers an execution host's startup offer: the host lists the
 // sandbox folders it found on disk (by provider id), and the server says which
 // still belong to live, unarchived chats (keep, naming the chat) and which are
-// dead — archived, or no mapping at all (refuse). The host reconnects the kept
-// sandboxes and cleans up the refused ones. The mapping table is the source of
-// truth, so the host never has to guess whether a folder is waiting to be
-// attached or abandoned: every offered folder gets an answer.
+// dead (refuse). A folder with no mapping row is kept when the provider ledger
+// says it was minted for a live, unarchived chat that has no sandbox yet. The
+// host reconnects the kept sandboxes and cleans up the refused ones.
 func (st *Store) OfferSandboxes(hostID string, providers []string) ([]api.SandboxVerdict, error) {
 	st.mu.Lock()
 	defer st.mu.Unlock()
@@ -414,6 +444,7 @@ func (st *Store) OfferSandboxes(hostID string, providers []string) ([]api.Sandbo
 	out := make([]api.SandboxVerdict, 0, len(providers))
 	for _, pid := range providers {
 		v := api.SandboxVerdict{ProviderID: pid}
+		reason := "no mapping"
 		for sessionID, sb := range st.sandboxes {
 			if sb.hostID != hostID || sb.providerID != pid {
 				continue
@@ -421,10 +452,66 @@ func (st *Store) OfferSandboxes(hostID string, providers []string) ([]api.Sandbo
 			if ses, ok := st.sessions[sessionID]; ok && !ses.Archived() {
 				v.Keep = true
 				v.SessionID = sessionID
+				reason = "keep for " + sessionID
+			} else {
+				reason = "chat " + sessionID + " is archived"
 			}
 			break
 		}
+		if !v.Keep && reason == "no mapping" {
+			if sid, ok := st.adoptSandbox(hostID, pid); ok {
+				v.Keep = true
+				v.SessionID = sid
+				reason = "keep for " + sid + " (adopted from the provider ledger)"
+			}
+		}
+		log.Printf("sandbox offer on %s: %s %s", hostID, pid, reason)
 		out = append(out, v)
 	}
 	return out, nil
+}
+
+// adoptSandbox links an offered folder with no mapping row to the chat the
+// provider ledger records for its id, when that chat is live, unarchived, and
+// has no sandbox yet. It records the mapping and marks the chat sandboxed.
+// st.mu must be held.
+func (st *Store) adoptSandbox(hostID, providerID string) (string, bool) {
+	seq, ok := providerSeq(hostID, providerID)
+	if !ok {
+		return "", false
+	}
+	sessionID, err := st.persist.ProviderChat(hostID, seq)
+	if err != nil {
+		log.Printf("sandbox offer: look up %s in the provider ledger: %v", providerID, err)
+		return "", false
+	}
+	if sessionID == "" {
+		return "", false
+	}
+	ses, ok := st.sessions[sessionID]
+	if !ok || ses.Archived() {
+		return "", false
+	}
+	if _, mapped := st.sandboxes[sessionID]; mapped {
+		return "", false
+	}
+	st.sandboxes[sessionID] = &sandbox{hostID: hostID, providerID: providerID}
+	if err := st.persist.SaveSandbox(sessionID, hostID, providerID); err != nil {
+		log.Printf("record sandbox for %s: %v", sessionID, err)
+	}
+	ses.setSandbox(providerID, hostID)
+	return sessionID, true
+}
+
+// providerSeq returns the ledger number of a provider id minted for hostID.
+func providerSeq(hostID, providerID string) (int64, bool) {
+	prefix := hostID + "-provider-"
+	if !strings.HasPrefix(providerID, prefix) {
+		return 0, false
+	}
+	n, err := strconv.ParseInt(strings.TrimPrefix(providerID, prefix), 10, 64)
+	if err != nil || n <= 0 {
+		return 0, false
+	}
+	return n, true
 }

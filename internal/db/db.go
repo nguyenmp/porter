@@ -22,7 +22,7 @@ var ErrNotFound = errors.New("db: session not found")
 
 // schemaVersion is the current schema revision, tracked in PRAGMA user_version.
 // Bump it and extend migrate when the schema changes.
-const schemaVersion = 15
+const schemaVersion = 16
 
 // DB wraps the SQLite database handle. It deliberately uses a single
 // connection: pragmas like foreign_keys are per-connection, and a single
@@ -355,6 +355,27 @@ INSERT INTO messages_fts(messages_fts) VALUES('rebuild');
 			return fmt.Errorf("apply schema v15: %w", err)
 		}
 		if _, err := d.db.Exec("PRAGMA user_version=15"); err != nil {
+			return fmt.Errorf("set user_version: %w", err)
+		}
+	}
+	if v < 16 {
+		// v16: the chat each minted provider id was issued for. The offer
+		// path reads it to link an offered sandbox folder back to its chat
+		// when the session_sandboxes row is missing. Rows minted before this
+		// column keep '' (no chat recorded). v11 creates the providers table;
+		// a hand-built old schema in the tests can lack it, so create it
+		// first.
+		const ddl = `
+CREATE TABLE IF NOT EXISTS providers (
+	id      INTEGER PRIMARY KEY AUTOINCREMENT,
+	host_id TEXT NOT NULL
+);
+ALTER TABLE providers ADD COLUMN session_id TEXT NOT NULL DEFAULT '';
+`
+		if _, err := d.db.Exec(ddl); err != nil {
+			return fmt.Errorf("apply schema v16: %w", err)
+		}
+		if _, err := d.db.Exec("PRAGMA user_version=16"); err != nil {
 			return fmt.Errorf("set user_version: %w", err)
 		}
 	}
@@ -718,12 +739,16 @@ func (d *DB) SaveSandbox(sessionID, hostID, providerID string) error {
 	return nil
 }
 
-// DeleteSandbox removes a chat's sandbox mapping. It is idempotent: deleting
-// a mapping that does not exist is a no-op.
+// DeleteSandbox removes a chat's sandbox mapping and clears the chat link in
+// the provider ledger, so a released folder is refused on its next offer
+// instead of adopted back. It is idempotent: deleting a mapping that does
+// not exist is a no-op.
 func (d *DB) DeleteSandbox(sessionID string) error {
-	_, err := d.db.Exec("DELETE FROM session_sandboxes WHERE session_id = ?", sessionID)
-	if err != nil {
+	if _, err := d.db.Exec("DELETE FROM session_sandboxes WHERE session_id = ?", sessionID); err != nil {
 		return fmt.Errorf("delete sandbox: %w", err)
+	}
+	if _, err := d.db.Exec("UPDATE providers SET session_id = '' WHERE session_id = ?", sessionID); err != nil {
+		return fmt.Errorf("clear provider chat: %w", err)
 	}
 	return nil
 }
@@ -751,15 +776,18 @@ func (d *DB) ListSandboxes() ([]Sandbox, error) {
 	return out, nil
 }
 
-// MintProvider records that a provider id was issued for a host and returns
-// the new id. The providers table uses SQLite's AUTOINCREMENT, which never
-// reuses an id even after rows are deleted, so provider ids are never reused
-// across server restarts or archives — a sandbox folder on a host keeps its
-// id's name for as long as it exists, and a new provision must never claim
-// that name. A provision that fails after minting leaves a providers row with
-// no mapping, which is harmless: the id is still never reused.
-func (d *DB) MintProvider(hostID string) (int64, error) {
-	res, err := d.db.Exec("INSERT INTO providers (host_id) VALUES (?)", hostID)
+// MintProvider records that a provider id was issued for a host and for a
+// chat, and returns the new id. The providers table uses SQLite's
+// AUTOINCREMENT, which never reuses an id even after rows are deleted, so
+// provider ids are never reused across server restarts or archives — a
+// sandbox folder on a host keeps its id's name for as long as it exists, and
+// a new provision must never claim that name. A provision that fails after
+// minting leaves a providers row with no mapping, which is harmless: the id is
+// still never reused. sessionID is the chat the id was minted for, kept so
+// the sandbox offer can link an offered folder back to its chat when the
+// session_sandboxes row is missing.
+func (d *DB) MintProvider(hostID, sessionID string) (int64, error) {
+	res, err := d.db.Exec("INSERT INTO providers (host_id, session_id) VALUES (?, ?)", hostID, sessionID)
 	if err != nil {
 		return 0, fmt.Errorf("mint provider: %w", err)
 	}
@@ -768,4 +796,19 @@ func (d *DB) MintProvider(hostID string) (int64, error) {
 		return 0, fmt.Errorf("provider id: %w", err)
 	}
 	return id, nil
+}
+
+// ProviderChat returns the chat recorded when the provider id seq was minted
+// for hostID. It returns "" when the ledger has no row for that host and id,
+// or when the row was minted before the session id was recorded.
+func (d *DB) ProviderChat(hostID string, seq int64) (string, error) {
+	var sessionID string
+	err := d.db.QueryRow("SELECT session_id FROM providers WHERE id = ? AND host_id = ?", seq, hostID).Scan(&sessionID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("provider chat: %w", err)
+	}
+	return sessionID, nil
 }

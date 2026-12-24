@@ -1035,11 +1035,18 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 	}
 	ch := make(chan api.ExecRequest, 8)
 	q := r.URL.Query()
-	id := ses.RegisterExec(ch, q.Get("id"), q.Get("name"), q.Get("kind"))
+	kind := q.Get("kind")
+	id := ses.RegisterExec(ch, q.Get("id"), q.Get("name"), kind)
 	// A provider that registers in response to a provision request (the
 	// persistent host agent's flow) resolves the session-create wait; a
 	// plain REPL connection has no pending provision and this is a no-op.
-	s.store.ProvisionRegistered(ses.ID(), id)
+	// A host provider carries its host id in name (see the host agent's
+	// ExecConn); a plain client has none.
+	hostID := ""
+	if kind == "host" {
+		hostID = q.Get("name")
+	}
+	s.store.ProvisionRegistered(ses.ID(), id, hostID)
 	// Pass ch so a superseded registration's teardown cannot disconnect the
 	// newer connection that replaced it (see UnregisterExec).
 	defer ses.UnregisterExec(id, ch)

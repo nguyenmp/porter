@@ -78,10 +78,13 @@ type Persister interface {
 	// ListSandboxes returns every persisted chat-to-sandbox mapping, for a
 	// server restart to rebuild its live registry.
 	ListSandboxes() ([]db.Sandbox, error)
-	// MintProvider records that a provider id was issued for a host and returns
-	// the new id. AUTOINCREMENT never reuses an id, so provider ids are unique
-	// across restarts and archives.
-	MintProvider(hostID string) (int64, error)
+	// MintProvider records that a provider id was issued for a host and for a
+	// chat, and returns the new id. AUTOINCREMENT never reuses an id, so
+	// provider ids are unique across restarts and archives.
+	MintProvider(hostID, sessionID string) (int64, error)
+	// ProviderChat returns the chat recorded when the provider id seq was
+	// minted for hostID ("" when the ledger has no row for it).
+	ProviderChat(hostID string, seq int64) (string, error)
 	// SetLocalSandbox records whether the session's local provider runs in its
 	// own per-chat sandbox folder (see the db v12 migration). The flag is set
 	// once, when the session is created, and survives restarts and archives.
@@ -389,16 +392,20 @@ func (st *Store) Load(client *llm.Client) error {
 	if err != nil {
 		return fmt.Errorf("load sandboxes: %w", err)
 	}
+	restored := 0
 	for _, r := range rows {
 		ses, ok := st.sessions[r.SessionID]
 		if !ok {
+			log.Printf("load: sandbox mapping %s for %s skipped: chat not found", r.ProviderID, r.SessionID)
 			continue
 		}
 		st.mu.Lock()
 		st.sandboxes[r.SessionID] = &sandbox{hostID: r.HostID, providerID: r.ProviderID}
 		st.mu.Unlock()
 		ses.setSandbox(r.ProviderID, r.HostID)
+		restored++
 	}
+	log.Printf("load: restored %d sandbox mappings of %d", restored, len(rows))
 	// Remove server-local sandbox folders no live chat owns (a crash between
 	// archiving and releasing a chat's folder). Live chats' folders — even
 	// flagged ones whose folder is missing — are never touched here.

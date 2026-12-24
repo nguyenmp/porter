@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -63,7 +64,7 @@ func TestProvisionHappyPath(t *testing.T) {
 	go func() {
 		req := <-ch
 		got <- req
-		st.ProvisionRegistered("session_1", req.ProviderID)
+		st.ProvisionRegistered("session_1", req.ProviderID, "mac")
 	}()
 
 	if err := st.Provision(context.Background(), "session_1", "mac", api.HostRequest{}); err != nil {
@@ -139,7 +140,7 @@ func TestReleaseSessionSendsRelease(t *testing.T) {
 	// releases it.
 	go func() {
 		req := <-ch
-		st.ProvisionRegistered("session_1", req.ProviderID)
+		st.ProvisionRegistered("session_1", req.ProviderID, "mac")
 	}()
 	if err := st.Provision(context.Background(), "session_1", "mac", api.HostRequest{}); err != nil {
 		t.Fatalf("Provision: %v", err)
@@ -167,7 +168,7 @@ func TestReleaseSessionHostGone(t *testing.T) {
 	conn, _ := st.RegisterHost(ch, "mac", "macbook", "host", "mac-inst")
 	go func() {
 		req := <-ch
-		st.ProvisionRegistered("session_1", req.ProviderID)
+		st.ProvisionRegistered("session_1", req.ProviderID, "mac")
 	}()
 	if err := st.Provision(context.Background(), "session_1", "mac", api.HostRequest{Repos: []api.RepoRef{{Path: "/tmp/repo"}}}); err != nil {
 		t.Fatalf("Provision: %v", err)
@@ -318,7 +319,7 @@ func TestProvisionPersistsSandboxAndOfferAnswers(t *testing.T) {
 		got := make(chan string, 1)
 		go func() {
 			req := <-ch
-			st.ProvisionRegistered(ses.ID(), req.ProviderID)
+			st.ProvisionRegistered(ses.ID(), req.ProviderID, "mac")
 			got <- req.ProviderID
 		}()
 		if err := st.Provision(context.Background(), ses.ID(), "mac", api.HostRequest{}); err != nil {
@@ -378,6 +379,107 @@ func TestProvisionPersistsSandboxAndOfferAnswers(t *testing.T) {
 	}
 }
 
+// TestHostRegisterAfterPendingDropRecordsSandbox covers the path that lost the
+// session_2484 sandbox: the provision's pending entry is gone (a timeout
+// dropped it), and the host's provider registers anyway. The mapping is still
+// saved, so a later server restart can reconnect the chat to its folder.
+func TestHostRegisterAfterPendingDropRecordsSandbox(t *testing.T) {
+	st := newTestStore(t)
+	ch := make(chan api.HostRequest, 8)
+	st.RegisterHost(ch, "mac", "macbook", "host", "mac-inst")
+
+	ses, err := st.Create(nil)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	old := provisionTimeout
+	provisionTimeout = 50 * time.Millisecond
+	defer func() { provisionTimeout = old }()
+
+	// The host got the request and answers after the timeout: the pending
+	// entry is dropped, and the registration comes later.
+	if err := st.Provision(context.Background(), ses.ID(), "mac", api.HostRequest{}); err == nil {
+		t.Fatal("Provision succeeded, want a timeout")
+	}
+	req := <-ch
+
+	st.ProvisionRegistered(ses.ID(), req.ProviderID, "mac")
+
+	rows, err := st.persist.ListSandboxes()
+	if err != nil {
+		t.Fatalf("ListSandboxes: %v", err)
+	}
+	if len(rows) != 1 || rows[0].SessionID != ses.ID() || rows[0].ProviderID != req.ProviderID {
+		t.Fatalf("sandboxes = %+v, want one mapping for %s to %s", rows, ses.ID(), req.ProviderID)
+	}
+	if ses.sandboxProvider != req.ProviderID || ses.sandboxHost != "mac" {
+		t.Errorf("sandbox = %q on %q, want %q on mac", ses.sandboxProvider, ses.sandboxHost, req.ProviderID)
+	}
+	verdicts, err := st.OfferSandboxes("mac", []string{req.ProviderID})
+	if err != nil {
+		t.Fatalf("OfferSandboxes: %v", err)
+	}
+	if !verdicts[0].Keep || verdicts[0].SessionID != ses.ID() {
+		t.Errorf("verdict = %+v, want keep for %s", verdicts[0], ses.ID())
+	}
+}
+
+// TestOfferAdoptsSandboxFromLedger covers the offer for a folder with no
+// session_sandboxes row: the provider ledger names the chat the id was minted
+// for, so the offer keeps the folder for a live chat and writes the row.
+func TestOfferAdoptsSandboxFromLedger(t *testing.T) {
+	st := newTestStore(t)
+	st.RegisterHost(make(chan api.HostRequest, 8), "mac", "macbook", "host", "mac-inst")
+
+	live, err := st.Create(nil)
+	if err != nil {
+		t.Fatalf("Create live: %v", err)
+	}
+	archived, err := st.Create(nil)
+	if err != nil {
+		t.Fatalf("Create archived: %v", err)
+	}
+	if err := st.Archive(archived.ID()); err != nil {
+		t.Fatalf("Archive: %v", err)
+	}
+
+	// Both ids are minted for a chat, and neither has a mapping row.
+	liveSeq, err := st.persist.MintProvider("mac", live.ID())
+	if err != nil {
+		t.Fatalf("MintProvider live: %v", err)
+	}
+	archSeq, err := st.persist.MintProvider("mac", archived.ID())
+	if err != nil {
+		t.Fatalf("MintProvider archived: %v", err)
+	}
+	livePID := fmt.Sprintf("mac-provider-%d", liveSeq)
+	archPID := fmt.Sprintf("mac-provider-%d", archSeq)
+
+	verdicts, err := st.OfferSandboxes("mac", []string{livePID, archPID})
+	if err != nil {
+		t.Fatalf("OfferSandboxes: %v", err)
+	}
+	if !verdicts[0].Keep || verdicts[0].SessionID != live.ID() {
+		t.Errorf("verdict[0] = %+v, want keep for %s", verdicts[0], live.ID())
+	}
+	if verdicts[1].Keep {
+		t.Errorf("verdict[1] = %+v, want refuse (archived)", verdicts[1])
+	}
+
+	// The adoption wrote the row and marked the chat sandboxed.
+	rows, err := st.persist.ListSandboxes()
+	if err != nil {
+		t.Fatalf("ListSandboxes: %v", err)
+	}
+	if len(rows) != 1 || rows[0].SessionID != live.ID() || rows[0].ProviderID != livePID {
+		t.Fatalf("sandboxes = %+v, want one mapping for %s to %s", rows, live.ID(), livePID)
+	}
+	if live.sandboxProvider != livePID || live.sandboxHost != "mac" {
+		t.Errorf("sandbox = %q on %q, want %q on mac", live.sandboxProvider, live.sandboxHost, livePID)
+	}
+}
+
 // TestProviderSeqSurvivesStoreRestart proves provider ids are never reused
 // across a server restart: the sequence lives in the database (not in a
 // counter that resets), so a new provision after a restart cannot claim an id
@@ -398,7 +500,7 @@ func TestProviderSeqSurvivesStoreRestart(t *testing.T) {
 	got := make(chan string, 1)
 	go func() {
 		req := <-ch
-		st.ProvisionRegistered(ses.ID(), req.ProviderID)
+		st.ProvisionRegistered(ses.ID(), req.ProviderID, "mac")
 		got <- req.ProviderID
 	}()
 	if err := st.Provision(context.Background(), ses.ID(), "mac", api.HostRequest{}); err != nil {
@@ -422,7 +524,7 @@ func TestProviderSeqSurvivesStoreRestart(t *testing.T) {
 	got2 := make(chan string, 1)
 	go func() {
 		req := <-ch
-		st2.ProvisionRegistered(ses2.ID(), req.ProviderID)
+		st2.ProvisionRegistered(ses2.ID(), req.ProviderID, "mac")
 		got2 <- req.ProviderID
 	}()
 	if err := st2.Provision(context.Background(), ses2.ID(), "mac", api.HostRequest{}); err != nil {
@@ -441,7 +543,7 @@ func provisionOn(t *testing.T, st *Store, ch chan api.HostRequest, sessionID, ho
 	got := make(chan string, 1)
 	go func() {
 		req := <-ch
-		st.ProvisionRegistered(sessionID, req.ProviderID)
+		st.ProvisionRegistered(sessionID, req.ProviderID, hostID)
 		got <- req.ProviderID
 	}()
 	if err := st.Provision(context.Background(), sessionID, hostID, api.HostRequest{}); err != nil {
@@ -474,7 +576,7 @@ func TestReprovisionMovesSessionToNewHost(t *testing.T) {
 	vpsPID := make(chan string, 1)
 	go func() {
 		req := <-vpsCh
-		st.ProvisionRegistered(ses.ID(), req.ProviderID)
+		st.ProvisionRegistered(ses.ID(), req.ProviderID, "vps")
 		vpsPID <- req.ProviderID
 	}()
 	if err := st.Reprovision(context.Background(), ses.ID(), "vps", nil); err != nil {
@@ -536,7 +638,7 @@ func TestReprovisionRebuildsArchivedSandbox(t *testing.T) {
 	newPID := make(chan string, 1)
 	go func() {
 		req := <-macCh
-		st.ProvisionRegistered(ses.ID(), req.ProviderID)
+		st.ProvisionRegistered(ses.ID(), req.ProviderID, "mac")
 		newPID <- req.ProviderID
 	}()
 	if err := st.Reprovision(context.Background(), ses.ID(), "mac", nil); err != nil {

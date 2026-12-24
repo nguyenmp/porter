@@ -4062,7 +4062,7 @@ func TestSandboxedChatPausesAndOfferEndpoint(t *testing.T) {
 	got := make(chan string, 1)
 	go func() {
 		req := <-ch
-		s.store.ProvisionRegistered(info.ID, req.ProviderID)
+		s.store.ProvisionRegistered(info.ID, req.ProviderID, "mac")
 		got <- req.ProviderID
 	}()
 	if err := s.store.Provision(ctx, info.ID, "mac", api.HostRequest{}); err != nil {
@@ -4141,7 +4141,7 @@ func TestSessionSandboxRebuildsEnvironment(t *testing.T) {
 		done := make(chan struct{})
 		go func() {
 			req := <-ch
-			s.store.ProvisionRegistered(info.ID, req.ProviderID)
+			s.store.ProvisionRegistered(info.ID, req.ProviderID, "mac")
 			close(done)
 		}()
 		return done
