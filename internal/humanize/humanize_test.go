@@ -578,3 +578,24 @@ func TestGuideChoicesInRulesBody(t *testing.T) {
 		}
 	}
 }
+
+// TestWritingCraftRulesInRulesBody checks five rules from On Writing Well in
+// the shared rule body and Prompt(). They cover consistent tense, point of
+// view, and tone, clichés, paragraph grouping, repeated adverbs, and sentence
+// length.
+func TestWritingCraftRulesInRulesBody(t *testing.T) {
+	for _, want := range []string{
+		"Keep one tense, point of view, and tone in a passage",
+		"One idea can take several sentences",
+		"Replace a cliché with the plain fact it describes",
+		"remove adverbs that repeat it",
+		"Vary the opening and length of sentences in a paragraph",
+	} {
+		if !strings.Contains(plainRules, want) {
+			t.Fatalf("plain_rules.md is missing %q:\n%s", want, plainRules)
+		}
+		if !strings.Contains(Prompt(), want) {
+			t.Errorf("Prompt does not carry %q", want)
+		}
+	}
+}
