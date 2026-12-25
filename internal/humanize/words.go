@@ -43,8 +43,9 @@ func parseWordTable(md string) []wordRule {
 
 // parseWatchTable reads the "Watch word | Can mean" rows from the markdown
 // table. A row that lists variants, such as "go, goes, went", becomes one rule
-// per variant. A watch word is not a word to replace: the checker prints a
-// check, because the word can also be a plain word in another sentence.
+// per variant, and a row can hold a phrase such as "right move". A watch word
+// is not a word to replace: the checker prints a check, because the word can
+// also be a plain word in another sentence.
 func parseWatchTable(md string) []wordRule {
 	return parseRuleTable(md, "| Watch word | Can mean |")
 }

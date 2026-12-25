@@ -83,9 +83,13 @@ func TestWordTableParsed(t *testing.T) {
 		watchByWord[r.Phrase] = r.Say
 	}
 	for word, want := range map[string]string{
-		"goes":    "is removed",
-		"clears":  "fixes",
-		"carries": "has, holds",
+		"goes":               "is removed",
+		"clears":             "fixes",
+		"carries":            "has, holds",
+		"right move":         "good idea, works",
+		"at the last minute": "just before",
+		"higher up":          "at a higher temperature",
+		"stopping point":     "minimum",
 	} {
 		if got := watchByWord[word]; got != want {
 			t.Errorf("watch rule %q = %q, want %q", word, got, want)

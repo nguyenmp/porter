@@ -457,6 +457,7 @@ func TestColonAndPronounRulesInRulesBody(t *testing.T) {
 func TestMetaphorRulesInRulesBody(t *testing.T) {
 	for _, want := range []string{
 		"Replace a metaphor with the fact it stands for",
+		"Replace an idiom with the words it means",
 		"Run a metaphor sweep",
 	} {
 		if !strings.Contains(plainRules, want) {

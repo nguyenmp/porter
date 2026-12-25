@@ -258,10 +258,14 @@
 
 ## Watch words
 
-Words that can be a metaphor. A hit is a check, not a fix.
+Words and phrases that can be a metaphor or an idiom. A hit is a check, not a fix.
 
 | Watch word | Can mean |
 | --- | --- |
 | goes, went, gone | is removed |
 | clears, cleared, clearing | fixes |
 | carry, carries, carried, carrying | has, holds |
+| right move | good idea, works |
+| at the last minute | just before |
+| higher up | at a higher temperature |
+| stopping point | minimum |
