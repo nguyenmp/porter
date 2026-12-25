@@ -25,8 +25,8 @@ var (
 
 // checkFocus lists places the model should read again. These are judgment
 // calls, not errors: a short colon lead-in, a negation word, a watch word that
-// can be a metaphor or an idiom, a run-in label, a numeric date, or a paragraph
-// whose sentences open the same way.
+// can be a metaphor, an idiom, or a vague name, a run-in label, a numeric date,
+// or a paragraph whose sentences open the same way.
 func checkFocus(clean []string, fenced []bool) []Finding {
 	var out []Finding
 	for i, line := range clean {
@@ -57,7 +57,7 @@ func checkFocus(clean []string, fenced []bool) []Finding {
 		for _, m := range watchMatchers {
 			if !seen[m.rule.Phrase] && m.re.MatchString(line) {
 				seen[m.rule.Phrase] = true
-				out = append(out, Finding{Line: lineNo, Message: fmt.Sprintf("watch word %q: can mean %q; check whether it is a metaphor or an idiom", m.rule.Phrase, m.rule.Say)})
+				out = append(out, Finding{Line: lineNo, Message: fmt.Sprintf("watch word %q: can mean %q; check whether it is a metaphor or an idiom, or whether a more specific term fits", m.rule.Phrase, m.rule.Say)})
 			}
 		}
 		if m := ordinalDate.FindString(line); m != "" {

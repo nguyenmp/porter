@@ -258,7 +258,7 @@
 
 ## Watch words
 
-Words and phrases that can be a metaphor or an idiom. A hit is a check, not a fix.
+Words and phrases that can be a metaphor, an idiom, or a vague name. A hit is a check, not a fix.
 
 | Watch word | Can mean |
 | --- | --- |
@@ -308,3 +308,4 @@ Words and phrases that can be a metaphor or an idiom. A hit is a check, not a fi
 | happy path | the normal case |
 | hot path | the common path |
 | balloon, balloons | a test instance, grows |
+| row, rows | the thing it holds |
