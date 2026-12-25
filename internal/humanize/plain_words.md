@@ -268,8 +268,43 @@ Words and phrases that can be a metaphor or an idiom. A hit is a check, not a fi
 | right move | good idea, works |
 | at the last minute | just before |
 | higher up | at a higher temperature |
-| stopping point | minimum |
+| stopping point | least, smallest |
 | earn, earns, earned, earning | is worth, adds something |
 | floor | lowest amount, lowest point |
 | lands, landed, landing | arrives |
 | shave, shaves, shaved, shaving | cut |
+| shape, shapes, shaped, shaping | structure, design |
+| pin, pins, pinned, pinning | fix |
+| drift, drifted, drifts, drifting | differs |
+| bottom line | main point |
+| park, parks, parked, parking | set aside |
+| leak, leaks, leaked, leaking | gets out |
+| wrap, wraps, wrapped, wrapping | finish |
+| stuck | blocked |
+| sweep, sweeps, swept, sweeping | scan |
+| ceiling | limit |
+| plumbing | the internal parts |
+| end up, ends up, ended up | become |
+| bite, bites | cause trouble |
+| churn, churns, churned, churning | repeat work |
+| in flight | running |
+| from scratch | from the start |
+| at a glance | quickly |
+| in a row | one after another |
+| on the table | offered |
+| rule of thumb | general rule |
+| comes down to | depends on |
+| dig deeper | look closer |
+| out of the box | by default |
+| under the hood | inside |
+| long tail | the rare cases |
+| deep dive | a close look |
+| groundwork | preparation |
+| in the wild | in real use |
+| on the same page | agree |
+| hook, hooks, hooked, hooking | a callback |
+| cascade, cascades, cascaded, cascading | spreads to related rows |
+| buffer, buffers, buffered, buffering | a holding area |
+| happy path | the normal case |
+| hot path | the common path |
+| balloon, balloons | a test instance, grows |

@@ -25,7 +25,7 @@ func TestCheckFocus(t *testing.T) {
 		{"watch phrase right move", "dry-brining is the right move.", `watch word "right move": can mean "good idea, works"`},
 		{"watch phrase last minute", "add oil at the last minute.", `watch word "at the last minute": can mean "just before"`},
 		{"watch phrase higher up", "the meat gets tender higher up.", `watch word "higher up": can mean "at a higher temperature"`},
-		{"watch phrase stopping point", "the safe stopping point is 165.", `watch word "stopping point": can mean "minimum"`},
+		{"watch phrase stopping point", "the safe stopping point is 165.", `watch word "stopping point": can mean "least, smallest"`},
 		{"watch word earn", "each sentence must earn its place.", `watch word "earn": can mean "is worth, adds something"`},
 		{"watch word floor", "stop at the floor.", `watch word "floor": can mean "lowest amount, lowest point"`},
 		{"watch word lands", "the second lands.", `watch word "lands": can mean "arrives"`},
