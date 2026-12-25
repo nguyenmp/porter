@@ -207,6 +207,17 @@ Leave it unset and the gateway routes as it did before.
 `evals/list_providers.py` lists the endpoints that serve a model, with their
 precision and price, and can write one eval entry per endpoint.
 
+### Choosing how much the model thinks
+
+`PORTER_REASONING_EFFORT` sets the gateway's `reasoning.effort` value, which
+says how much thinking the model may spend on a request. It is a server
+setting, like `PORTER_MODEL`. The accepted values are `none`, `minimal`, `low`,
+`medium`, `high`, `xhigh`, and `max`. A value outside the list stops the server
+at startup.
+
+Leave it unset and the request carries no `reasoning` object, so the gateway or
+the model keeps its own default.
+
 ### Persisted sessions
 
 The server owns conversation state, and since the SQLite-backed history roadmap item it persists every session — its creation time, full committed history (including tool timing, reasoning, and tool calls), and the bus position clients resume from — to a SQLite database at `porter.db` in the working directory. When running via `make server` (which mounts the repo at `/app`) or `porter-macos` from the repo, the file lands in the repo and is gitignored, exactly like `porter.log`. Because committed state lives in the database, sessions survive server restarts: a restarted server loads them back and the sidebar, `/view`, and SSE resume all keep working.

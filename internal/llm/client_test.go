@@ -85,6 +85,35 @@ func TestStreamOmitsProvider(t *testing.T) {
 	}
 }
 
+// TestStreamSendsReasoningEffort checks the configured effort arrives as
+// reasoning.effort, because that is what says how much thinking the provider
+// may spend.
+func TestStreamSendsReasoningEffort(t *testing.T) {
+	body := streamBody(t, config.Config{BaseURL: "unused", Model: "m", ReasoningEffort: "high"})
+
+	var req struct {
+		Reasoning *struct {
+			Effort string `json:"effort"`
+		} `json:"reasoning"`
+	}
+	if err := json.Unmarshal(body, &req); err != nil {
+		t.Fatalf("unmarshal request body %q: %v", body, err)
+	}
+	if req.Reasoning == nil || req.Reasoning.Effort != "high" {
+		t.Fatalf("reasoning = %+v, want effort high; got: %s", req.Reasoning, body)
+	}
+}
+
+// TestStreamOmitsReasoningEffort keeps the default request unchanged: with the
+// variable unset, the request carries no reasoning object, so the provider
+// keeps its own default.
+func TestStreamOmitsReasoningEffort(t *testing.T) {
+	body := streamBody(t, config.Config{BaseURL: "unused", Model: "m"})
+	if bytes.Contains(body, []byte(`"reasoning"`)) {
+		t.Fatalf("request body mentions reasoning when the effort is unset: %s", body)
+	}
+}
+
 // TestStreamSendsExtraParamsHeader checks every request tells the gateway to
 // forward body fields it does not recognise. Without that header a gateway such
 // as Bifrost drops the provider object, so OpenRouter never sees the pin.

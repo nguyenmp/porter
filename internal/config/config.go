@@ -16,14 +16,15 @@ const (
 // connection and tool execution.
 type Config struct {
 	// Addr is the address the server listens on.
-	Addr    string
-	BaseURL string
-	Model   string
-	APIKey  string
-	// Provider, when set, is the request's `provider` object: which endpoints
-	// of Model may answer, and in what order the gateway tries them. Nil lets
-	// the gateway decide.
+	Addr     string
+	BaseURL  string
+	Model    string
+	APIKey   string
 	Provider *ProviderPreferences
+	// ReasoningEffort is the gateway's `reasoning.effort` value: how much
+	// thinking the model may spend on a request. Empty leaves the `reasoning`
+	// object off the request, so the provider keeps its own default.
+	ReasoningEffort string
 	// Image settings back the generate_image tool. An image model usually sits
 	// on a different endpoint from the chat model, so each piece can be set on
 	// its own; an unset piece falls back to the chat setting, which suits a
@@ -36,22 +37,28 @@ type Config struct {
 	// Validate reports it, so a misspelled routing field stops the server at
 	// startup rather than sending requests somewhere you did not intend.
 	providerErr error
+	// reasoningErr holds a bad PORTER_REASONING_EFFORT value, for the same
+	// reason: a typo stops the server instead of reaching the gateway.
+	reasoningErr error
 }
 
 // Env reads server configuration from environment variables. It does not
 // validate; callers should validate before use.
 func Env() Config {
 	provider, providerErr := ParseProvider(os.Getenv(ProviderEnv))
+	reasoningEffort, reasoningErr := ParseReasoningEffort(os.Getenv(ReasoningEffortEnv))
 	return Config{
-		Addr:         getenv("PORTER_ADDR", DefaultAddr),
-		BaseURL:      getenv("PORTER_BASE_URL", DefaultBaseURL),
-		Model:        getenv("PORTER_MODEL", DefaultModel),
-		APIKey:       os.Getenv("PORTER_API_KEY"),
-		Provider:     provider,
-		providerErr:  providerErr,
-		ImageModel:   os.Getenv("PORTER_IMAGE_MODEL"),
-		ImageBaseURL: os.Getenv("PORTER_IMAGE_BASE_URL"),
-		ImageAPIKey:  os.Getenv("PORTER_IMAGE_API_KEY"),
+		Addr:            getenv("PORTER_ADDR", DefaultAddr),
+		BaseURL:         getenv("PORTER_BASE_URL", DefaultBaseURL),
+		Model:           getenv("PORTER_MODEL", DefaultModel),
+		APIKey:          os.Getenv("PORTER_API_KEY"),
+		Provider:        provider,
+		ReasoningEffort: reasoningEffort,
+		providerErr:     providerErr,
+		reasoningErr:    reasoningErr,
+		ImageModel:      os.Getenv("PORTER_IMAGE_MODEL"),
+		ImageBaseURL:    os.Getenv("PORTER_IMAGE_BASE_URL"),
+		ImageAPIKey:     os.Getenv("PORTER_IMAGE_API_KEY"),
 	}
 }
 
@@ -86,6 +93,9 @@ func (c Config) Validate() error {
 	}
 	if c.providerErr != nil {
 		return c.providerErr
+	}
+	if c.reasoningErr != nil {
+		return c.reasoningErr
 	}
 	// An image model on the default endpoint needs a key of its own, so a
 	// misconfiguration stops the server at startup instead of at the first

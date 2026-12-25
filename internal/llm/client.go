@@ -31,7 +31,8 @@ type chatRequest struct {
 	// gateway's reasoning control: `effort` says how much thinking to spend.
 	// OpenRouter reads this object and turns it into whatever the upstream
 	// provider wants; a model that cannot reason ignores it instead of
-	// failing the request.
+	// failing the request. It comes from PORTER_REASONING_EFFORT, and stays
+	// nil when that variable is unset, so the provider keeps its own default.
 	Reasoning *reasoningConfig `json:"reasoning,omitempty"`
 	// Provider, when set, is the gateway's routing object: which endpoints may
 	// answer this request. Left out when unset, so the gateway keeps its own
@@ -100,15 +101,20 @@ func (c *Client) Stream(ctx context.Context, messages []ChatMessage, tools []Too
 	if err != nil {
 		return nil, fmt.Errorf("encode messages: %w", err)
 	}
-	body, err := json.Marshal(chatRequest{
+	chatReq := chatRequest{
 		Model:         c.cfg.Model,
 		Messages:      wire,
 		Tools:         tools,
 		Stream:        true,
 		StreamOptions: &streamOptions{IncludeUsage: true},
-		Reasoning:     &reasoningConfig{Effort: "max"},
 		Provider:      c.cfg.Provider,
-	})
+	}
+	// No effort set means no `reasoning` object on the wire, so the gateway or
+	// the model keeps its own default.
+	if c.cfg.ReasoningEffort != "" {
+		chatReq.Reasoning = &reasoningConfig{Effort: c.cfg.ReasoningEffort}
+	}
+	body, err := json.Marshal(chatReq)
 	if err != nil {
 		return nil, fmt.Errorf("marshal request: %w", err)
 	}
