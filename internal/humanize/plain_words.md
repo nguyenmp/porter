@@ -269,3 +269,7 @@ Words and phrases that can be a metaphor or an idiom. A hit is a check, not a fi
 | at the last minute | just before |
 | higher up | at a higher temperature |
 | stopping point | minimum |
+| earn, earns, earned, earning | is worth, adds something |
+| floor | lowest amount, lowest point |
+| lands, landed, landing | arrives |
+| shave, shaves, shaved, shaving | cut |

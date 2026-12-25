@@ -90,6 +90,10 @@ func TestWordTableParsed(t *testing.T) {
 		"at the last minute": "just before",
 		"higher up":          "at a higher temperature",
 		"stopping point":     "minimum",
+		"earn":               "is worth, adds something",
+		"floor":              "lowest amount, lowest point",
+		"lands":              "arrives",
+		"shave":              "cut",
 	} {
 		if got := watchByWord[word]; got != want {
 			t.Errorf("watch rule %q = %q, want %q", word, got, want)
