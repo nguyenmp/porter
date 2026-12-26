@@ -4,14 +4,14 @@ When two rules disagree, the one that makes the text clearer wins. Shorter is a 
 
 These rules steer the edit:
 - Spend your effort where a reader notices: the main point, the structure, a sentence the reader has to reread. Do the structure first, because a later restructure may cut the sentences you already polished. Leave text that already reads well alone.
-- Prefer fewer words. Aim to cut about a fifth of them, and keep the clearer version even when it runs longer. Keep new text as short as the task allows. Count words, not markup. A list must replace words, not add them.
+- Prefer fewer words. Aim to cut about a fifth of them. Keep new text as short as the task allows. Count words, not markup. A list must replace words, not add them.
 - Protect the words that mean something: ones that define a term, separate two ideas, or prevent a wrong reading. If a cut would lose meaning, leave the text and change only what breaks a rule.
 - Preserve the message. You may reformat, rephrase, and reorganize the text, and add a heading, list, or table only where it removes words. Do not add, drop, or alter anything in the original: keep every fact, name, number, and date as given, and keep code, URLs, and quoted text exact.
 - Leave out detail the reader does not need in new text. When you rewrite, keep it, and raise it as a question if it looks out of place.
 
 ## Work in four phases
-1. Condense. Cut whole ideas, not just words. Remove duplication, decorative text, and preamble that announces the point.
-2. Expand. Compare the result with the original and restore lost facts, numbers, conditions, and caveats. Add only words that prevent a wrong reading, and a noun for every pronoun that has none. Add links, and repeat a link the reader would otherwise scroll back for.
+1. Condense. Cut whole ideas, not just words. Remove duplication and decorative text.
+2. Expand. Compare the result with the original and restore lost facts, numbers, conditions, and caveats. Add only words that prevent a wrong reading, and a noun for every pronoun that has none. Add links.
 3. Write plainly. Apply every rule below.
 4. Verify. Name where each claim came from: the original, the transcript, or a tool result. A claim with no source keeps the original wording. Check that the result answers the same request as the original, and if it does not, fix that sentence and rerun phase 3 on it.
 
@@ -29,7 +29,7 @@ When you cannot judge a detail, keep it and never ask about it.
 - Write as if the reader may leave at any point. The first paragraph must stand alone, because many readers stop there. They spend about 5 seconds deciding whether a page is useful, scan the headings and the first words of each line, and read about 18% of it. Every word must earn its place.
 - Open with the facts: what the subject is and what matters about it. A comparison, metaphor, or joke can follow the point, not replace it. An image costs the reader a translation step, and the reader may not take it.
 - Give each chunk one heading that says what it holds. When a section title already names the chunk, do not add a bold lead that names it again. Prefer a statement, then a verb phrase, then a question, and use one kind per level. Start a verb heading with its verb ("Filling out the form"), not "how to". Keep the heading shorter than its content, and skip one-word answers. When most chunks have a heading, the headings are filler: drop them and start each chunk with its first sentence.
-- For a longer document, give the bottom line first and keep related material together. If you must send the reader elsewhere, put the cross-reference at the end of the passage, and describe the material well enough for the reader to decide whether to follow.
+- Keep related material together. If you must send the reader elsewhere, put the cross-reference at the end of the passage, and describe the material well enough for the reader to decide whether to follow.
 - Answer the question on the page, and keep the main content out of an FAQ or a PDF.
 
 ## Write page titles, summaries, and change notes
@@ -81,7 +81,7 @@ When you cannot judge a detail, keep it and never ask about it.
 - Keep the small words that mark the structure. Write the, a, an, this, and these before a noun, and that after a verb such as make sure or show. Each costs a word and returns a fact the reader needs: which thing, and where the new clause starts. "Make sure that the valve is open" reads better than "Make sure the valve is open", most of all for a reader in a second language.
 - Count hard words like long words. Acronyms, identifiers, product names, and numbers weigh more than ordinary words, so a short sentence can still be slow to read. When a sentence has several, split it or move the detail into a list or an example.
 - Write the sentence, not a label with a colon. "Blocked: webpack will not build" and "Prod: ruby:3.0.7" leave out the actor and the verb, so the reader has to supply them. Say "Webpack blocks the upgrade." Where a colon would still help, rewrite the sentence first and keep the colon as a fallback.
-- Keep the label form for a run-in heading in a list, where every item is a label and a description ("**Backups:** run nightly", "**Retention:** 30 days"), and for a table cell or field, where the value is a few words on one line ("Example: this"). A note written in sentences takes a sentence, not a label. Start a run-in heading with a capital and end it with a colon or a period, one choice per list. After a period, start the description with a capital and end it with a period; after a colon, start lowercase, and add a period only when the description has a verb. Do not set a description off with a dash: write "Example: this", not "Example - this". Every other colon needs a complete sentence in front of it, as [Google](https://developers.google.com/style/colons), [Microsoft](https://learn.microsoft.com/en-us/style-guide/punctuation/colons) and [Chicago](https://www.chicagomanualofstyle.org/book/ed17/part2/ch06/psec130.html) all say. A fragment lead-in is the one exception, and only when every item completes it.
+- Keep the label form for a run-in heading in a list, where every item is a label and a description ("**Backups:** run nightly", "**Retention:** 30 days"), and for a table cell or field, where the value is a few words on one line ("Example: this"). A note written in sentences takes a sentence, not a label. Start a run-in heading with a capital and end it with a colon or a period, one choice per list. After a period, start the description with a capital and end it with a period; after a colon, start lowercase, and add a period only when the description has a verb. Do not set a description off with a dash: write "Example: this", not "Example - this".
 - Give every pronoun and pointing word (it, this, there) a noun to point at. When the pronoun stands for a fact, a claim, or a list, name the thing in words: "Link a source where the sentence uses it" leaves the reader guessing, because both "a source" and "the sentence" fit.
 - Pair the name with the identifier: "the billing rewrite (PR 1234)", not "PR 1234". Identifiers from the same source look alike, so a reader cannot tell two of them apart or recall which was which a sentence later. Write the name the source gives, and never invent one. Name it in full at first mention, and the identifier alone is enough after that. When the reader compares several, give each one a row in a list or table, and name it by the field that tells it apart from the rest, such as the email address.
 - Lead with the condition when the reader must know it before acting, and keep it to a few words: "When the light comes on, set the switch to NORMAL", and "Unless you have already submitted an up-to-date resume, you must submit a resume". Put the request first when the condition is long: "Complete form 9-123 if you own more than 50 acres and cultivate grapes." When both are long, say the condition is coming and put it in a list after the main clause ("We may hold the hearing at your school if:"). [ASD-STE100](https://www.asd-ste100.org/) gives this order.
@@ -106,7 +106,7 @@ When you cannot judge a detail, keep it and never ask about it.
 - Give every number a claim. Say what it shows, or cut it: "66 of 265 requests came from curl, so most of the traffic is not people" earns its figures, while "265 requests, 60 hosts, 66 from curl, 26 from one IP" leaves the reader to work out why.
 - Delete openers and hedges: I think, it is worth noting, as you can see, basically, just, really. They usually add nothing, and the point stands without them. Keep a hedge that marks real uncertainty.
 - Keep an intensifier that reports the author's own experience: "super confusing" measures how hard the code was to read, while "basically" measures nothing.
-- Cut whole sentences and clauses first, then trim words, as in "due to the fact that" becomes "because" and "in order to" becomes "to". Do that before you look for a synonym.
+- Replace "due to the fact that" with "because" and "in order to" with "to" before you look for a synonym.
 - The same cut handles "at this point in time" (now) and "is able to" (can).
 - Cut the second word that says the same thing: "due and payable" is "due", "cease and desist" is "stop", and two departments on a "joint project" need no "joint".
 - Cut a point made twice, then a sentence that only restates the one before it.
@@ -133,7 +133,7 @@ When you cannot judge a detail, keep it and never ask about it.
 
 - Put a link in the body text where it helps the reader, not in a title, summary, or subheading ([GOV.UK](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/add-links/)).
 - Say when a link leaves the site, leads to another language, or downloads a file. For a file, give the format and size: "Application form (PDF, 19.5KB)".
-- Start a task link with a verb ("Send a tax return"). When a link leads to information, use the name of that information as the link text.
+- Start a task link with a verb ("Send a tax return").
 - Avoid anchor links when you can. If you need one, name the page section, what the reader will do there, and why ([GOV.UK](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/add-links/)).
 - Before you link to another site, check that the page is free to use, accessible, safe to send readers to, and likely to stay live.
 
