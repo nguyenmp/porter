@@ -518,7 +518,7 @@ func TestChangeStateRuleInRulesBody(t *testing.T) {
 // already reads well.
 func TestConcisenessPushInRulesBody(t *testing.T) {
 	for _, want := range []string{
-		"conciseness push",
+		"pass for length",
 		"one pass per scope",
 	} {
 		if !strings.Contains(strings.ToLower(plainRules), want) {
@@ -588,7 +588,7 @@ func TestWritingCraftRulesInRulesBody(t *testing.T) {
 		"Keep one tense, point of view, and tone in a passage",
 		"One idea can take several sentences",
 		"Replace a cliché with the plain fact it describes",
-		"remove adverbs that repeat it",
+		"Remove adverbs that repeat it",
 		"Vary the opening and length of sentences in a paragraph",
 	} {
 		if !strings.Contains(plainRules, want) {
