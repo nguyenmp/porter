@@ -97,7 +97,7 @@ func TestLinkPlacementRule(t *testing.T) {
 		"in the sentence that makes the claim",
 		"repeats the inline links",
 		"Pick the link form by the surface",
-		"Run a link sweep",
+		"Run a link scan",
 	} {
 		if !strings.Contains(plainRules, want) {
 			t.Fatalf("plain_rules.md is missing %q:\n%s", want, plainRules)
@@ -403,7 +403,7 @@ func TestRulesRunLargestConcernFirst(t *testing.T) {
 func TestNegationRulesInRulesBody(t *testing.T) {
 	for _, want := range []string{
 		"Flag every sentence that says what something is not",
-		"Run a keyword sweep",
+		"Run a keyword scan",
 	} {
 		if !strings.Contains(plainRules, want) {
 			t.Fatalf("plain_rules.md is missing %q:\n%s", want, plainRules)
@@ -458,7 +458,7 @@ func TestMetaphorRulesInRulesBody(t *testing.T) {
 	for _, want := range []string{
 		"Replace a metaphor with the fact it stands for",
 		"Replace an idiom with the words it means",
-		"Run a metaphor sweep",
+		"Run a metaphor scan",
 	} {
 		if !strings.Contains(plainRules, want) {
 			t.Fatalf("plain_rules.md is missing %q:\n%s", want, plainRules)
