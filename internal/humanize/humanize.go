@@ -155,6 +155,14 @@ var plainRules = strings.TrimSuffix(plainRulesFile, "\n")
 //   - Australian Government Style Manual
 //     (https://www.stylemanual.gov.au/): lists and colons
 //
+// The writing-craft rules come from On Writing Well, by William Zinsser, read
+// 25 December 2026:
+//   - Keep one tense, point of view, and tone in a passage.
+//   - Replace a cliché with the plain fact it describes.
+//   - Keep related sentences in one paragraph.
+//   - Remove adverbs that repeat the verb.
+//   - Vary the opening and length of sentences.
+//
 // The second-language rules come from ASD-STE100 Simplified Technical English,
 // Issue 9, January 2025, read 30 November 2026:
 //   - ASD-STE100, https://www.asd-ste100.org/ (free copy on request)
