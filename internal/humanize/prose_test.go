@@ -33,6 +33,7 @@ func TestCheckProseCounts(t *testing.T) {
 		{"ai speak", "we leverage the fox.", `AI-speak word "leverage"`},
 		{"word table", "in order to finish, utilize the fox.", `wordy phrase "in order to": say "to"`},
 		{"word table second row", "utilize the fox.", `wordy phrase "utilize": say "use"`},
+		{"word table at once", "run both tests at once.", `wordy phrase "at once": say "at the same time, immediately"`},
 		{"code is skipped", "use `utilize` and `in order to` here.", ""},
 	}
 	for _, c := range cases {
@@ -48,6 +49,23 @@ func TestCheckProseCounts(t *testing.T) {
 				t.Errorf("Check(%q) = %+v, want a finding containing %q", c.text, got, c.want)
 			}
 		})
+	}
+}
+
+// TestWordTableSuggestionsNotBanned checks that no suggestion in the word
+// table is itself a phrase the table bans. A banned suggestion would send the
+// model to a second finding, so a fix could never pass the check.
+func TestWordTableSuggestionsNotBanned(t *testing.T) {
+	banned := map[string]bool{}
+	for _, r := range wordRules {
+		banned[r.Phrase] = true
+	}
+	for _, r := range wordRules {
+		for _, part := range strings.Split(r.Say, ",") {
+			if p := strings.ToLower(strings.TrimSpace(part)); banned[p] {
+				t.Errorf("word rule %q says %q, which the table also bans", r.Phrase, p)
+			}
+		}
 	}
 }
 
@@ -67,6 +85,7 @@ func TestWordTableParsed(t *testing.T) {
 		"utilization": "use",
 		"assistance":  "help",
 		"addressees":  "you",
+		"at once":     "at the same time, immediately",
 	} {
 		if got := byPhrase[phrase]; got != want {
 			t.Errorf("word rule %q = %q, want %q", phrase, got, want)

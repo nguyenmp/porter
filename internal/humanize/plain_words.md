@@ -35,6 +35,7 @@
 | **assist, assistance** | **help** |
 | attain | meet |
 | attempt | try |
+| at once | at the same time, immediately |
 | at the present time | at present, now |
 | be advised | (omit) |
 | benefit | help |
@@ -107,7 +108,6 @@
 | however | but |
 | identical | same |
 | identify | find, name, show |
-| immediately | at once |
 | impacted | affected, changed |
 | **implement** | **build, do** |
 | **in accordance with** | **by, following, under** |

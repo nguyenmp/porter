@@ -88,6 +88,13 @@ func Prompt() string { return systemPrompt + interactiveSuffix }
 // table live in plain_words.md, embedded beside it so the skill stays short and
 // the checker reads them.
 //
+// One word-table row, agreed 29 December 2026, bans "at once". That phrase
+// can mean "at the same time" or "immediately". The reader has to guess which
+// one the writer means, so the suggestion names both readings. The old
+// "immediately" row suggested "at once", so the row is gone and "immediately"
+// stays as a plain word. A test checks that no suggestion is itself a banned
+// phrase.
+//
 //go:embed plain_rules.md
 var plainRulesFile string
 
