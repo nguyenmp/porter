@@ -309,3 +309,4 @@ Words and phrases that can be a metaphor, an idiom, or a vague name. A hit is a 
 | hot path | the common path |
 | balloon, balloons | a test instance, grows |
 | row, rows | the thing it holds |
+| buy, buys, bought, buying | gets, gives |

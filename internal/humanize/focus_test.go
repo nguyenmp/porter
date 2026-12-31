@@ -31,6 +31,7 @@ func TestCheckFocus(t *testing.T) {
 		{"watch word lands", "the second lands.", `watch word "lands": can mean "arrives"`},
 		{"watch word shave", "keeps shaving a text.", `watch word "shaving": can mean "cut"`},
 		{"watch word row", "the row holds a grant.", `watch word "row": can mean "the thing it holds"`},
+		{"watch word buys", "a small dose buys a short break.", `watch word "buys": can mean "gets, gives"`},
 		{"watch word in code span ok", "the name `goes` is a label.", ""},
 		{"repeated openings", "The fox ran. The owl slept. The bat flew.", `sentences open with "the"`},
 		{"repeated openings in list ok", "- The fox ran\n- The owl slept\n- The bat flew\n", ""},

@@ -149,6 +149,7 @@ func TestWordTableParsed(t *testing.T) {
 		"hot path":           "the common path",
 		"balloon":            "a test instance, grows",
 		"row":                "the thing it holds",
+		"buys":               "gets, gives",
 	} {
 		if got := watchByWord[word]; got != want {
 			t.Errorf("watch rule %q = %q, want %q", word, got, want)
