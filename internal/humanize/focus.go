@@ -21,6 +21,9 @@ var (
 	// sentenceStartWord captures the first word of a sentence, skipping
 	// leading quotes or punctuation.
 	sentenceStartWord = regexp.MustCompile(`^[^A-Za-z0-9]*([A-Za-z][A-Za-z'-]*)`)
+	// monthName matches a month name, so an ordinal counts as a date only when
+	// the line names a month.
+	monthName = regexp.MustCompile(`(?i)\b(january|february|march|april|may|june|july|august|september|october|november|december)\b`)
 )
 
 // checkFocus lists places the model should read again. These are judgment
@@ -38,10 +41,10 @@ func checkFocus(clean []string, fenced []bool) []Finding {
 			continue
 		}
 		lineNo := i + 1
-		if runIn.MatchString(line) {
-			out = append(out, Finding{Line: lineNo, Message: "run-in label; check the list uses one punctuation style and starts the description lowercase after a colon"})
-		} else if msg := bareLabelColon(t); msg != "" {
-			out = append(out, Finding{Line: lineNo, Message: msg})
+		if !labelItem(line) {
+			if msg := bareLabelColon(t); msg != "" {
+				out = append(out, Finding{Line: lineNo, Message: msg})
+			}
 		}
 		seen := map[string]bool{}
 		for _, w := range negationWord.FindAllString(strings.ToLower(line), -1) {
@@ -60,7 +63,7 @@ func checkFocus(clean []string, fenced []bool) []Finding {
 				out = append(out, Finding{Line: lineNo, Message: fmt.Sprintf("watch word %q: can mean %q; check whether it is a metaphor or an idiom, or whether a more specific term fits", m.rule.Phrase, m.rule.Say)})
 			}
 		}
-		if m := ordinalDate.FindString(line); m != "" {
+		if m := ordinalDate.FindString(line); m != "" && monthName.MatchString(line) {
 			out = append(out, Finding{Line: lineNo, Message: fmt.Sprintf("ordinal date %q; write 4 June 2017 or June 4, 2017", m)})
 		}
 		if m := slashDate.FindString(line); m != "" {
@@ -70,7 +73,56 @@ func checkFocus(clean []string, fenced []bool) []Finding {
 			out = append(out, Finding{Line: lineNo, Message: fmt.Sprintf("ISO date %q; write the date in words unless it is in a table, log line, file name, or a value the reader copies", m)})
 		}
 	}
+	out = append(out, checkRunIn(clean, fenced)...)
 	out = append(out, checkOpenings(clean, fenced)...)
+	return out
+}
+
+// labelItem reports whether a list item opens with a short label and a colon,
+// as in "**Backups:** run nightly".
+func labelItem(line string) bool {
+	return runIn.MatchString(line)
+}
+
+// sentenceItem reports whether a list item reads as a sentence. Its text ends
+// with a full stop, a question mark, or an exclamation mark.
+func sentenceItem(line string) bool {
+	t := strings.TrimSpace(line)
+	t = strings.TrimRight(t, "\"'\u201d\u2019")
+	return strings.HasSuffix(t, ".") || strings.HasSuffix(t, "?") || strings.HasSuffix(t, "!")
+}
+
+// checkRunIn flags a run-in label only when its list mixes labels with
+// sentences. The rules allow the label style when every item is a label and a
+// description. A list that holds only labels passes.
+func checkRunIn(clean []string, fenced []bool) []Finding {
+	var out []Finding
+	i := 0
+	for i < len(clean) {
+		if fenced[i] || !listItem.MatchString(clean[i]) {
+			i++
+			continue
+		}
+		j := i
+		labels, sentences := 0, 0
+		for j < len(clean) && !fenced[j] && listItem.MatchString(clean[j]) {
+			switch {
+			case runIn.MatchString(clean[j]):
+				labels++
+			case sentenceItem(clean[j]):
+				sentences++
+			}
+			j++
+		}
+		if labels > 0 && sentences > 0 {
+			for k := i; k < j; k++ {
+				if runIn.MatchString(clean[k]) {
+					out = append(out, Finding{Line: k + 1, Message: "run-in label; check the list uses one punctuation style and starts the description lowercase after a colon"})
+				}
+			}
+		}
+		i = j
+	}
 	return out
 }
 

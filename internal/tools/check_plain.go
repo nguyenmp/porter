@@ -45,8 +45,9 @@ func checkPlainLanguageDef() llm.Tool {
 }
 
 // runCheckPlainLanguageDir serves a check_plain_language call. Exactly one of
-// path and text is required. Each finding prints as "line N: message"; a clean
-// text prints a single line so the model sees the check ran.
+// path and text is required. Each finding prints as "line N: message". A clean
+// text prints one line. The line says the pattern check passed and asks the
+// writer to read the draft against the rules.
 func runCheckPlainLanguageDir(args []byte, dir string) (io.ReadCloser, error) {
 	var in struct {
 		Path string `json:"path"`
@@ -76,7 +77,7 @@ func runCheckPlainLanguageDir(args []byte, dir string) (io.ReadCloser, error) {
 	var b strings.Builder
 	findings := humanize.Check(text)
 	if len(findings) == 0 {
-		b.WriteString("no problems found\n")
+		b.WriteString("no pattern problems found. This check reads patterns only, so reread the draft against the rules before you send it.\n")
 	}
 	for _, f := range findings {
 		fmt.Fprintf(&b, "line %d: %s\n", f.Line, f.Message)

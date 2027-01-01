@@ -35,6 +35,8 @@ func TestCheckProseCounts(t *testing.T) {
 		{"word table second row", "utilize the fox.", `wordy phrase "utilize": say "use"`},
 		{"word table at once", "run both tests at once.", `wordy phrase "at once": say "at the same time, immediately"`},
 		{"code is skipped", "use `utilize` and `in order to` here.", ""},
+		{"such as ok", "bring tools such as a fox.", ""},
+		{"said ok", "you said the fox ran.", ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

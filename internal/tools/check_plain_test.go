@@ -46,11 +46,12 @@ func TestCheckPlainLanguagePath(t *testing.T) {
 	}
 }
 
-// TestCheckPlainLanguageCleanText verifies a clean text prints one line.
+// TestCheckPlainLanguageCleanText verifies a clean text prints one line. The
+// line asks the writer to read the draft against the rules.
 func TestCheckPlainLanguageCleanText(t *testing.T) {
 	res := runInDir(t, NewDispatcher(), "", CheckPlainLanguageTool, []byte(`{"text":"alpha beta."}`))
-	if !strings.Contains(res, "no problems found") {
-		t.Errorf("clean result = %q, want a clean message", res)
+	if !strings.Contains(res, "no pattern problems found") || !strings.Contains(res, "reread the draft") {
+		t.Errorf("clean result = %q, want a clean message about the pattern check and a reread", res)
 	}
 }
 

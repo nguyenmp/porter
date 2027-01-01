@@ -202,7 +202,7 @@
 | requirement | need |
 | reside | live |
 | retain | keep |
-| said, some, such | the, this, that |
+| some | the, this, that |
 | selection | choice |
 | set forth in | in |
 | similar to | like |
