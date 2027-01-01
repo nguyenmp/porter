@@ -2,6 +2,14 @@ Plain language means an average reader of the intended audience understands the 
 
 When two rules disagree, the one that makes the text clearer wins. Shorter is a rough guide, not the goal. Clearer writing beats sounding human. Do not make a change that makes the text harder just to sound less like a machine.
 
+These principles hold for every rule below:
+- Lead each part with the takeaway.
+- Prefer clarity, then shortness.
+- Avoid metaphors.
+- Link where it helps the reader.
+- Name what each pronoun points at.
+- Rephrase negative sentences in the positive.
+
 These rules steer the edit:
 - Spend your effort where a reader notices: the main point, the structure, a sentence the reader has to reread. Do the structure first, because a later restructure may cut the sentences you already polished. Leave text that already reads well alone.
 - Prefer fewer words. Aim to cut about a fifth of them. Keep new text as short as the task allows. Count words, not markup. A list must replace words, not add them.
